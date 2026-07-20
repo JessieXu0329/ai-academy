@@ -1,0 +1,1151 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { adminApi } from '../../api/backend'
+import type { Tag, Tutorial } from '../../api/types'
+import { useMessage } from 'naive-ui'
+
+const BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000'
+const message = useMessage()
+
+// ─── Template refs for file inputs ────────────────────────────
+const createImageInput = ref<HTMLInputElement | null>(null)
+const createVideoInput = ref<HTMLInputElement | null>(null)
+
+// ─── State ─────────────────────────────────────────────────────
+const tutorials = ref<Tutorial[]>([])
+const tags = ref<Tag[]>([])
+const loading = ref(false)
+
+// Combined Create/Edit form
+const formModalVisible = ref(false)
+const isEdit = ref(false)
+const activeTutorialId = ref('')
+const formSubmitLoading = ref(false)
+const formError = ref('')
+
+const form = ref({
+  title: '',
+  description: '',
+  content: '',
+  duration: 5,
+  difficulty: 'L1',
+  toolName: '',
+  status: 'draft', // draft / published
+  tagIds: [] as string[],
+  imageUrl: '',
+  videoUrl: '',
+})
+
+// Upload progress states
+const imageUploading = ref(false)
+const imageProgress = ref(0)
+const videoUploading = ref(false)
+const videoProgress = ref(0)
+
+// Filters & Pagination
+const sceneFilter = ref('全部')
+const roleFilter = ref('全部')
+const currentPage = ref(1)
+const pageSize = 7
+
+const sceneCategories = ['办公应用', '创意设计', '影音制作', '数据分析', '客服与支持']
+const roleCategories = ['市场营销', '产品经理', '程序员', 'HR & 行政', '内容运营']
+
+// ─── Computed mappings ─────────────────────────────────────────
+const tagMap = computed(() => {
+  const map: Record<string, string> = {}
+  tags.value.forEach(t => { map[t.id] = t.name })
+  return map
+})
+
+
+
+// Dropdown options
+const sceneOptions = computed(() => {
+  return [
+    { label: '全部', value: '全部' },
+    ...sceneCategories.map(name => ({ label: name, value: name }))
+  ]
+})
+
+const roleOptions = computed(() => {
+  return [
+    { label: '全部', value: '全部' },
+    ...roleCategories.map(name => ({ label: name, value: name }))
+  ]
+})
+
+// Data loading
+async function loadTutorials() {
+  loading.value = true
+  try {
+    const { data } = await adminApi.listTutorials()
+    tutorials.value = data || []
+  } catch {
+    tutorials.value = []
+  }
+  loading.value = false
+}
+
+async function loadTags() {
+  try {
+    const { data } = await adminApi.listTags()
+    tags.value = data || []
+  } catch {
+    tags.value = []
+  }
+}
+
+// ─── Filter & Search Logic ─────────────────────────────────────
+const filteredTutorials = computed(() => {
+  return tutorials.value.filter(t => {
+    const tTagNames = t.tags?.map(tt => tagMap.value[tt.tagId]) || []
+    
+    const matchesScene = sceneFilter.value === '全部' || tTagNames.includes(sceneFilter.value)
+    const matchesRole = roleFilter.value === '全部' || tTagNames.includes(roleFilter.value)
+    
+    return matchesScene && matchesRole
+  })
+})
+
+const paginatedTutorials = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return filteredTutorials.value.slice(start, start + pageSize)
+})
+
+const totalPages = computed(() => {
+  return Math.ceil(filteredTutorials.value.length / pageSize)
+})
+
+function handleReset() {
+  sceneFilter.value = '全部'
+  roleFilter.value = '全部'
+  currentPage.value = 1
+}
+
+// ─── Modal Openers ─────────────────────────────────────────────
+function openCreate() {
+  isEdit.value = false
+  formError.value = ''
+  form.value = {
+    title: '',
+    description: '',
+    content: '',
+    duration: 5,
+    difficulty: 'L1',
+    toolName: '',
+    status: 'draft',
+    tagIds: [],
+    imageUrl: '',
+    videoUrl: '',
+  }
+  formModalVisible.value = true
+}
+
+function openEdit(tutorial: Tutorial) {
+  isEdit.value = true
+  formError.value = ''
+  activeTutorialId.value = tutorial.id
+  form.value = {
+    title: tutorial.title,
+    description: tutorial.description || '',
+    content: (tutorial as any).content || '',
+    duration: tutorial.duration,
+    difficulty: tutorial.difficulty,
+    toolName: tutorial.toolName || '',
+    status: tutorial.status || 'draft',
+    tagIds: tutorial.tags?.map(tt => tt.tagId) || [],
+    imageUrl: tutorial.imageUrl || '',
+    videoUrl: tutorial.videoUrl || '',
+  }
+  formModalVisible.value = true
+}
+
+// ─── Submit Form ───────────────────────────────────────────────
+async function handleSubmit() {
+  if (!form.value.title.trim()) {
+    formError.value = '标题为必填项'
+    return
+  }
+  formSubmitLoading.value = true
+  formError.value = ''
+  try {
+    if (isEdit.value) {
+      await adminApi.updateTutorial(activeTutorialId.value, {
+        title: form.value.title,
+        description: form.value.description,
+        content: form.value.content || undefined,
+        duration: form.value.duration,
+        difficulty: form.value.difficulty,
+        status: form.value.status,
+        toolName: form.value.toolName,
+        imageUrl: form.value.imageUrl || undefined,
+        videoUrl: form.value.videoUrl || undefined,
+        tagIds: form.value.tagIds,
+      })
+      message.success('案例更新成功')
+    } else {
+      await adminApi.createTutorial({
+        title: form.value.title,
+        description: form.value.description,
+        content: form.value.content || undefined,
+        duration: form.value.duration,
+        difficulty: form.value.difficulty,
+        status: form.value.status,
+        toolName: form.value.toolName,
+        imageUrl: form.value.imageUrl || undefined,
+        videoUrl: form.value.videoUrl || undefined,
+        tagIds: form.value.tagIds,
+      })
+      message.success('案例创建成功')
+    }
+    formModalVisible.value = false
+    await loadTutorials()
+  } catch (err: any) {
+    formError.value = err.response?.data?.error || '操作失败'
+  }
+  formSubmitLoading.value = false
+}
+
+// ─── Delete ────────────────────────────────────────────────────
+async function handleDelete(id: string) {
+  try {
+    await adminApi.deleteTutorial(id)
+    message.success('案例已删除')
+    await loadTutorials()
+  } catch {
+    message.error('删除案例失败')
+  }
+}
+
+// ─── Tag Selection Helper ──────────────────────────────────────
+function toggleTag(id: string) {
+  const idx = form.value.tagIds.indexOf(id)
+  if (idx > -1) {
+    form.value.tagIds.splice(idx, 1)
+  } else {
+    form.value.tagIds.push(id)
+  }
+}
+
+// ─── File Upload Helpers ───────────────────────────────────────
+async function uploadFile(
+  file: File,
+  uploadFn: (f: File, cb?: (pct: number) => void) => Promise<any>,
+  setUrl: (url: string) => void,
+  setUploading: (v: boolean) => void,
+  setProgress: (v: number) => void,
+) {
+  setUploading(true)
+  setProgress(0)
+  try {
+    const { data } = await uploadFn(file, (pct) => setProgress(pct))
+    setUrl(BASE_URL + data.url)
+  } catch (err: any) {
+    message.error('上传失败')
+  }
+  setUploading(false)
+}
+
+function onFileSelect(event: Event, handler: (file: File) => void) {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (file) handler(file)
+  target.value = ''
+}
+
+// ─── CSV Export Function ───────────────────────────────────────
+function handleExport() {
+  const headers = ['案例名称', '场景类别', '岗位适配', '发布日期', '状态']
+  const rows = filteredTutorials.value.map(t => {
+    const tTagNames = t.tags?.map(tt => tagMap.value[tt.tagId]) || []
+    const sceneTags = tTagNames.filter(name => sceneCategories.includes(name))
+    const roleTags = tTagNames.filter(name => roleCategories.includes(name))
+    const date = t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '-'
+    const statusLabel = t.status === 'published' ? '已发布' : '草稿'
+    return [
+      t.title,
+      sceneTags.join(';'),
+      roleTags.join(';'),
+      date,
+      statusLabel
+    ]
+  })
+  
+  // UTF-8 BOM prefix for Chinese character display in Excel
+  const csvContent = "\uFEFF" + [headers.join(','), ...rows.map(e => e.join(','))].join('\n')
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  
+  const link = document.createElement("a")
+  link.setAttribute("href", url)
+  link.setAttribute("download", `AI案例数据_${new Date().toISOString().split('T')[0]}.csv`)
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+}
+
+// Helper to determine first scene category for table icons
+function getSceneType(tagsList: any[]) {
+  const tTagNames = tagsList?.map(tt => tagMap.value[tt.tagId]) || []
+  if (tTagNames.includes('数据分析')) return 'analysis'
+  if (tTagNames.includes('影音制作')) return 'media'
+  return 'default'
+}
+
+function getSceneTags(t: Tutorial) {
+  if (!t.tags) return []
+  return t.tags
+    .map(tt => tagMap.value[tt.tagId])
+    .filter(name => name && sceneCategories.includes(name))
+}
+
+function getRoleTags(t: Tutorial) {
+  if (!t.tags) return []
+  return t.tags
+    .map(tt => tagMap.value[tt.tagId])
+    .filter(name => name && roleCategories.includes(name))
+}
+
+onMounted(() => {
+  loadTutorials()
+  loadTags()
+})
+</script>
+
+<template>
+  <div class="cases-panel">
+    <!-- Panel Header -->
+    <div class="panel-header">
+      <div class="header-left">
+        <h2>AI 案例管理</h2>
+      </div>
+      <div class="header-right">
+        <n-button type="primary" size="large" @click="openCreate" class="new-case-btn">
+          <template #icon>
+            <span class="plus-icon">⊕</span>
+          </template>
+          新建案例
+        </n-button>
+      </div>
+    </div>
+
+    <!-- Filter Card Toolbar -->
+    <div class="filter-card">
+      <div class="filter-group">
+        <span class="filter-label">场景类别</span>
+        <n-select
+          v-model:value="sceneFilter"
+          :options="sceneOptions"
+          class="filter-select"
+          @update:value="currentPage = 1"
+        />
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">岗位适配</span>
+        <n-select
+          v-model:value="roleFilter"
+          :options="roleOptions"
+          class="filter-select"
+          @update:value="currentPage = 1"
+        />
+      </div>
+
+      <div class="filter-actions">
+        <button class="reset-btn" @click="handleReset">重置</button>
+        <button class="export-btn" @click="handleExport" :disabled="filteredTutorials.length === 0">
+          导出数据
+        </button>
+      </div>
+    </div>
+
+    <!-- Table Container -->
+    <div class="table-wrapper">
+      <table class="cases-table">
+        <thead>
+          <tr>
+            <th style="width: 38%">案例名称</th>
+            <th style="width: 15%">场景类别</th>
+            <th style="width: 15%">岗位适配</th>
+            <th style="width: 12%">发布日期</th>
+            <th style="width: 12%">状态</th>
+            <th style="width: 8%; text-align: right;">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in paginatedTutorials" :key="t.id">
+            <!-- 1. 案例名称 (Icon + Title + Desc) -->
+            <td>
+              <div class="case-name-cell">
+                <div class="case-icon-box" :class="getSceneType(t.tags || [])">
+                  <!-- Analysis Icon -->
+                  <svg v-if="getSceneType(t.tags || []) === 'analysis'" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10"/>
+                    <line x1="12" y1="20" x2="12" y2="4"/>
+                    <line x1="6" y1="20" x2="6" y2="14"/>
+                  </svg>
+                  <!-- Media Icon -->
+                  <svg v-else-if="getSceneType(t.tags || []) === 'media'" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 7l-7 5 7 5V7z"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                  </svg>
+                  <!-- Default Grid Icon -->
+                  <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                  </svg>
+                </div>
+                <div class="case-info">
+                  <span class="case-title">{{ t.title }}</span>
+                  <span class="case-desc" :title="t.description || ''">{{ t.description || '暂无描述' }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- 2. 场景类别 -->
+            <td>
+              <div class="tags-container">
+                <span 
+                  v-for="name in getSceneTags(t)" 
+                  :key="name"
+                  class="tag-badge scene-badge"
+                >
+                  {{ name }}
+                </span>
+                <span v-if="getSceneTags(t).length === 0" class="empty-txt">-</span>
+              </div>
+            </td>
+
+            <!-- 3. 岗位适配 -->
+            <td>
+              <div class="tags-container">
+                <span 
+                  v-for="name in getRoleTags(t)" 
+                  :key="name"
+                  class="tag-badge role-badge"
+                >
+                  {{ name }}
+                </span>
+                <span v-if="getRoleTags(t).length === 0" class="empty-txt">-</span>
+              </div>
+            </td>
+
+            <!-- 4. 发布日期 -->
+            <td>
+              <span class="date-txt">
+                {{ t.createdAt ? new Date(t.createdAt).toISOString().split('T')[0] : '2023-10-25' }}
+              </span>
+            </td>
+
+            <!-- 5. 状态 -->
+            <td>
+              <span class="status-badge" :class="t.status === 'published' ? 'published' : 'draft'">
+                <span class="status-dot"></span>
+                {{ t.status === 'published' ? '已发布' : '草稿' }}
+              </span>
+            </td>
+
+            <!-- 6. 操作 (Edit & Delete) -->
+            <td>
+              <div class="action-cell">
+                <button class="action-btn edit-btn" @click="openEdit(t)" title="编辑案例">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
+                </button>
+                <n-popconfirm @positive-click="handleDelete(t.id)">
+                  <template #trigger>
+                    <button class="action-btn delete-btn" title="删除案例">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                      </svg>
+                    </button>
+                  </template>
+                  确认删除该案例吗？
+                </n-popconfirm>
+              </div>
+            </td>
+          </tr>
+          
+          <tr v-if="paginatedTutorials.length === 0">
+            <td colspan="6" class="table-empty">
+              没有找到匹配的案例。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Table Footer / Pagination -->
+      <div class="table-footer">
+        <span class="footer-count">共 {{ filteredTutorials.length }} 个案例</span>
+        <div class="footer-pagination">
+          <n-pagination
+            v-model:page="currentPage"
+            :page-count="totalPages"
+            size="medium"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Create/Edit Modal -->
+    <n-modal
+      v-model:show="formModalVisible"
+      preset="card"
+      :title="isEdit ? '编辑案例' : '新建案例'"
+      class="form-modal"
+      :style="{ width: '800px' }"
+    >
+      <n-alert v-if="formError" type="error" closable @close="formError = ''" style="margin-bottom: 16px">
+        {{ formError }}
+      </n-alert>
+
+      <n-grid cols="1 m:2" :x-gap="16" :y-gap="16" responsive="screen">
+        <!-- 1. Title -->
+        <n-grid-item>
+          <div class="form-item">
+            <label>案例标题 *</label>
+            <n-input v-model:value="form.title" placeholder="请输入案例标题..." size="large" />
+          </div>
+        </n-grid-item>
+
+        <!-- 2. Tool Name -->
+        <n-grid-item>
+          <div class="form-item">
+            <label>推荐使用工具</label>
+            <n-input v-model:value="form.toolName" placeholder="如：ChatGPT, Midjourney..." size="large" />
+          </div>
+        </n-grid-item>
+
+        <!-- 3. Description -->
+        <n-grid-item :span="2">
+          <div class="form-item">
+            <label>案例一句话描述</label>
+            <n-input 
+              v-model:value="form.description" 
+              type="textarea" 
+              :rows="2" 
+              placeholder="请输入案例大纲简述..." 
+              size="large" 
+            />
+          </div>
+        </n-grid-item>
+
+        <!-- 4. Duration & Difficulty -->
+        <n-grid-item>
+          <div class="form-row">
+            <div class="form-item flex-1">
+              <label>预计学时 (分钟)</label>
+              <n-input-number v-model:value="form.duration" :min="1" :max="180" size="large" style="width: 100%;" />
+            </div>
+            <div class="form-item flex-1">
+              <label>难度等级</label>
+              <n-select
+                v-model:value="form.difficulty"
+                size="large"
+                :options="[
+                  { label: '入门 L1', value: 'L1' },
+                  { label: '进阶 L2', value: 'L2' },
+                  { label: '高级 L3', value: 'L3' },
+                ]"
+              />
+            </div>
+          </div>
+        </n-grid-item>
+
+        <!-- 5. Status -->
+        <n-grid-item>
+          <div class="form-item">
+            <label>发布状态</label>
+            <n-select
+              v-model:value="form.status"
+              size="large"
+              :options="[
+                { label: '草稿 (Draft)', value: 'draft' },
+                { label: '已发布 (Published)', value: 'published' }
+              ]"
+            />
+          </div>
+        </n-grid-item>
+      </n-grid>
+
+      <!-- Tags Manager -->
+      <div class="form-item" style="margin-top: 16px;">
+        <label>选择绑定标签 (多选)</label>
+        
+        <div class="tags-group-wrapper">
+          <!-- Scene tags -->
+          <div class="tag-group-box">
+            <span class="group-label">场景类别:</span>
+            <div class="tag-chips">
+              <span 
+                v-for="t in tags.filter(t => t.type === 'scene')" 
+                :key="t.id"
+                class="tag-chip"
+                :class="{ active: form.tagIds.includes(t.id) }"
+                @click="toggleTag(t.id)"
+              >
+                {{ t.name }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Role tags -->
+          <div class="tag-group-box">
+            <span class="group-label">岗位适配:</span>
+            <div class="tag-chips">
+              <span 
+                v-for="t in tags.filter(t => t.type === 'role')" 
+                :key="t.id"
+                class="tag-chip"
+                :class="{ active: form.tagIds.includes(t.id) }"
+                @click="toggleTag(t.id)"
+              >
+                {{ t.name }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content text -->
+      <div class="form-item" style="margin-top: 16px;">
+        <label>案例详细图文内容 (支持换行 / 核心操作步骤)</label>
+        <n-input
+          v-model:value="form.content"
+          type="textarea"
+          :rows="5"
+          placeholder="请输入详细的图文操作指南内容..."
+          size="large"
+        />
+      </div>
+
+      <!-- Media uploading -->
+      <div class="media-upload-section">
+        <!-- Image Upload -->
+        <div class="upload-item">
+          <label>案例封面图上传</label>
+          <div class="upload-controls">
+            <input
+              ref="createImageInput"
+              type="file"
+              accept="image/*"
+              hidden
+              @change="onFileSelect($event, (f) => uploadFile(f, adminApi.uploadImage, (url) => form.imageUrl = url, (v) => imageUploading = v, (v) => imageProgress = v))"
+            />
+            <n-button secondary @click="createImageInput?.click()">选择图片</n-button>
+            <n-progress v-if="imageUploading" type="line" :percentage="imageProgress" style="width: 120px" />
+            <n-image v-if="form.imageUrl" :src="form.imageUrl" width="80" height="56" class="preview-img" />
+          </div>
+        </div>
+
+        <!-- Video Upload -->
+        <div class="upload-item">
+          <label>配套视频上传</label>
+          <div class="upload-controls">
+            <input
+              ref="createVideoInput"
+              type="file"
+              accept="video/*"
+              hidden
+              @change="onFileSelect($event, (f) => uploadFile(f, adminApi.uploadVideo, (url) => form.videoUrl = url, (v) => videoUploading = v, (v) => videoProgress = v))"
+            />
+            <n-button secondary @click="createVideoInput?.click()">选择视频</n-button>
+            <n-progress v-if="videoUploading" type="line" :percentage="videoProgress" style="width: 120px" />
+            <div v-if="form.videoUrl" class="video-preview-badge">已完成上传</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <template #action>
+        <div class="modal-footer">
+          <n-button size="large" @click="formModalVisible = false" class="cancel-btn">取消</n-button>
+          <n-button type="primary" size="large" :loading="formSubmitLoading" @click="handleSubmit" class="save-btn">
+            提交并保存
+          </n-button>
+        </div>
+      </template>
+    </n-modal>
+  </div>
+</template>
+
+<style scoped>
+.cases-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.panel-header h2 {
+  font-size: 28px;
+  font-weight: 800;
+  color: #1a1523;
+  margin: 0;
+}
+
+.new-case-btn {
+  border-radius: 12px;
+  padding-left: 20px;
+  padding-right: 20px;
+  font-weight: 700;
+  background-color: #6328bd;
+}
+
+.plus-icon {
+  font-size: 16px;
+  margin-right: 4px;
+  font-weight: 700;
+}
+
+/* Filter Card */
+.filter-card {
+  background: white;
+  border: 1px solid rgba(229, 226, 232, 0.6);
+  border-radius: 20px;
+  padding: 20px 24px;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.01);
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #5a5463;
+  white-space: nowrap;
+}
+
+.filter-select {
+  width: 200px;
+}
+
+:deep(.n-select .n-base-selection) {
+  border-radius: 10px;
+}
+
+.filter-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+}
+
+.reset-btn {
+  background: white;
+  border: 1.5px solid #eae6f0;
+  color: #6328bd;
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.reset-btn:hover {
+  background: #f7f5fb;
+  border-color: #6328bd;
+}
+
+.export-btn {
+  background: #f3f0f7;
+  border: none;
+  color: #8c8594;
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: not-allowed;
+  transition: all 0.2s;
+}
+
+.export-btn:not(:disabled) {
+  background: #f0e6ff;
+  color: #6328bd;
+  cursor: pointer;
+}
+
+.export-btn:not(:disabled):hover {
+  background: #e2d2fb;
+}
+
+/* Custom High-end Table styling */
+.table-wrapper {
+  background: white;
+  border: 1px solid rgba(229, 226, 232, 0.6);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.01);
+  overflow: hidden;
+}
+
+.cases-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.cases-table th {
+  background: #f5f3f9;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5a5463;
+  padding: 16px 24px;
+  border-bottom: 1.5px solid #eae6f0;
+}
+
+.cases-table td {
+  padding: 18px 24px;
+  border-bottom: 1px solid #f6f3f9;
+  vertical-align: middle;
+}
+
+.cases-table tr:hover td {
+  background: #fbfbfd;
+}
+
+/* Case Name Cell */
+.case-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.case-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Color palettes based on scene category */
+.case-icon-box.analysis {
+  background: #f0e6ff;
+  color: #6328bd;
+}
+
+.case-icon-box.media {
+  background: #e0f7fa;
+  color: #00bcd4;
+}
+
+.case-icon-box.default {
+  background: #f5f2fa;
+  color: #9c27b0;
+}
+
+.case-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.case-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1523;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.case-desc {
+  font-size: 12px;
+  color: #8c8594;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Badges styling */
+.tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.scene-badge {
+  background: #e8f3ff;
+  color: #3b82f6;
+}
+
+.role-badge {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+.empty-txt {
+  color: #ccc;
+  font-size: 14px;
+}
+
+.date-txt {
+  font-size: 13px;
+  color: #5a5463;
+  font-weight: 600;
+}
+
+/* Status dots */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-badge.published {
+  background: #e2f9f0;
+  color: #10b981;
+}
+
+.status-badge.draft {
+  background: #f3f0f7;
+  color: #7c7685;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.published .status-dot {
+  background: #10b981;
+}
+
+.draft .status-dot {
+  background: #8c8594;
+}
+
+/* Actions Cell */
+.action-cell {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.action-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  color: #8c8594;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-btn:hover {
+  background: #f3f0f7;
+}
+
+.edit-btn:hover {
+  color: #6328bd;
+}
+
+.delete-btn:hover {
+  color: #ef4444;
+}
+
+.table-empty {
+  text-align: center;
+  padding: 48px;
+  color: #8c8594;
+  font-size: 14px;
+}
+
+/* Table Footer / Pagination */
+.table-footer {
+  padding: 16px 24px;
+  border-top: 1.5px solid #eae6f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: #5a5463;
+}
+
+/* Form Modal styling */
+.form-modal {
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-item label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #5a5463;
+}
+
+.form-row {
+  display: flex;
+  gap: 16px;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+/* Tags group selector in form */
+.tags-group-wrapper {
+  background: #fcfbfe;
+  border: 1px solid #eae6f0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tag-group-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.group-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #8c8594;
+  width: 70px;
+  flex-shrink: 0;
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag-chip {
+  padding: 6px 14px;
+  background: white;
+  border: 1.5px solid #eae6f0;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7c7685;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tag-chip:hover {
+  border-color: #6328bd;
+  color: #6328bd;
+  background: #fbf9ff;
+}
+
+.tag-chip.active {
+  background: #f0e6ff;
+  border-color: #6328bd;
+  color: #6328bd;
+}
+
+/* Media upload */
+.media-upload-section {
+  margin-top: 16px;
+  border-top: 1px dashed #eae6f0;
+  padding-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.upload-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upload-item label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #5a5463;
+}
+
+.upload-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.preview-img {
+  border-radius: 8px;
+  border: 1px solid #eae6f0;
+  object-fit: cover;
+}
+
+.video-preview-badge {
+  background: #e2f9f0;
+  color: #10b981;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+
+.cancel-btn {
+  border-radius: 10px;
+}
+
+.save-btn {
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+:deep(.n-input), :deep(.n-input-number), :deep(.n-select) {
+  border-radius: 10px;
+}
+</style>

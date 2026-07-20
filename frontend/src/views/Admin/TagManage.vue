@@ -1,0 +1,460 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { adminApi } from '../../api/backend'
+import type { Tag } from '../../api/types'
+
+const tags = ref<Tag[]>([])
+const loading = ref(false)
+
+// ─── AI Tool Modal State ─────────────────────────────────────
+const showToolModal = ref(false)
+const isEditTool = ref(false)
+const currentToolId = ref<string | null>(null)
+const toolForm = ref({
+  name: '',
+  category: '对话AI',
+  icon: '',
+  description: '',
+  url: '',
+  sortOrder: 0,
+})
+const modalLoading = ref(false)
+const uploadLoading = ref(false)
+
+const CATEGORY_OPTIONS = [
+  { label: '对话AI', value: '对话AI' },
+  { label: '图像生成', value: '图像生成' },
+  { label: '视频制作', value: '视频制作' },
+  { label: '写作助手', value: '写作助手' },
+  { label: '数据分析', value: '数据分析' },
+  { label: '其它', value: '其它' },
+]
+
+// Filter tags by type
+const toolList = computed(() => tags.value.filter(t => t.type === 'tool'))
+
+async function loadTags() {
+  loading.value = true
+  try {
+    const { data } = await adminApi.listTags()
+    tags.value = data || []
+  } catch {
+    tags.value = []
+  }
+  loading.value = false
+}
+
+// ─── Tool Modal Handlers ─────────────────────────────────────
+function openCreateTool() {
+  isEditTool.value = false
+  currentToolId.value = null
+  toolForm.value = {
+    name: '',
+    category: '对话AI',
+    icon: '',
+    description: '',
+    url: '',
+    sortOrder: toolList.value.length + 1,
+  }
+  showToolModal.value = true
+}
+
+function openEditTool(tool: Tag) {
+  isEditTool.value = true
+  currentToolId.value = tool.id
+  toolForm.value = {
+    name: tool.name,
+    category: tool.category || '其它',
+    icon: tool.icon || '',
+    description: tool.description || '',
+    url: tool.url || '',
+    sortOrder: tool.sortOrder || 0,
+  }
+  showToolModal.value = true
+}
+
+async function handleFileUpload(options: { file: { file?: File } }) {
+  const fileObj = options.file.file
+  if (!fileObj) return
+  uploadLoading.value = true
+  try {
+    const { data } = await adminApi.uploadImage(fileObj)
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000'
+    toolForm.value.icon = data.url.startsWith('http') ? data.url : `${backendUrl}${data.url}`
+  } catch (err: any) {
+    alert(err.response?.data?.error || '上传图片失败')
+  }
+  uploadLoading.value = false
+}
+
+async function handleSaveTool() {
+  if (!toolForm.value.name.trim()) {
+    alert('请填写 AI 名称')
+    return
+  }
+  modalLoading.value = true
+  try {
+    const payload = {
+      name: toolForm.value.name.trim(),
+      type: 'tool',
+      category: toolForm.value.category,
+      icon: toolForm.value.icon || undefined,
+      description: toolForm.value.description || undefined,
+      url: toolForm.value.url || undefined,
+      sortOrder: toolForm.value.sortOrder,
+    }
+
+    if (isEditTool.value && currentToolId.value) {
+      await adminApi.updateTag(currentToolId.value, payload)
+    } else {
+      await adminApi.createTag(payload)
+    }
+
+    showToolModal.value = false
+    await loadTags()
+  } catch (err: any) {
+    alert(err.response?.data?.error || '保存工具失败')
+  }
+  modalLoading.value = false
+}
+
+async function handleDeleteTool(id: string) {
+  if (!confirm('确定删除该 AI 工具吗？')) return
+  try {
+    await adminApi.deleteTag(id)
+    await loadTags()
+  } catch {
+    /* ignore */
+  }
+}
+
+
+
+onMounted(() => {
+  loadTags()
+})
+</script>
+
+<template>
+  <div class="tool-manage-container">
+    <!-- Header banner -->
+    <div class="section-header">
+      <div>
+        <h2 class="title">AI 工具库管理</h2>
+        <p class="subtitle">在这里统一管理全站 AI 工具，包括上传图标、配置 AI 名称、描述及官网链接。</p>
+      </div>
+      <n-button type="primary" size="large" round class="add-btn" @click="openCreateTool">
+        + 新增 AI 工具
+      </n-button>
+    </div>
+
+    <!-- AI Tools Card Table -->
+    <n-card class="table-card" :loading="loading">
+      <div v-if="toolList.length === 0" class="empty-state">
+        <n-empty description="暂无 AI 工具，点击右上角按钮添加"></n-empty>
+      </div>
+      <div v-else class="tool-grid">
+        <div v-for="tool in toolList" :key="tool.id" class="tool-manage-item">
+          <div class="item-left">
+            <div class="icon-wrapper">
+              <img v-if="tool.icon" :src="tool.icon" class="icon-img" />
+              <div v-else class="icon-fallback">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#6328bd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="16" height="16" rx="4"/>
+                  <rect x="9" y="9" width="6" height="6" rx="1"/>
+                  <path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="item-body">
+            <div class="title-row">
+              <span class="tool-name">{{ tool.name }}</span>
+              <n-tag size="small" type="primary" round class="cat-badge">
+                {{ tool.category || '对话AI' }}
+              </n-tag>
+              <span class="sort-tag">#{{ tool.sortOrder }}</span>
+            </div>
+            <p class="tool-desc">{{ tool.description || '暂无详细描述' }}</p>
+            <div v-if="tool.url" class="url-row">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <a :href="tool.url" target="_blank" rel="noopener noreferrer" class="link-text">{{ tool.url }}</a>
+            </div>
+          </div>
+          <div class="item-actions">
+            <n-button size="small" secondary type="info" @click="openEditTool(tool)">
+              编辑
+            </n-button>
+            <n-button size="small" secondary type="error" @click="handleDeleteTool(tool.id)">
+              删除
+            </n-button>
+          </div>
+        </div>
+      </div>
+    </n-card>
+
+    <!-- Modal for Adding / Editing AI Tool -->
+    <n-modal
+      v-model:show="showToolModal"
+      preset="card"
+      :title="isEditTool ? '编辑 AI 工具' : '新增 AI 工具'"
+      style="width: 580px; border-radius: 16px;"
+    >
+      <n-form label-placement="left" label-width="90" class="tool-form">
+        <!-- 1. 上传图标图片 -->
+        <n-form-item label="图标图片">
+          <div class="upload-preview-block">
+            <div class="icon-preview-box">
+              <img v-if="toolForm.icon" :src="toolForm.icon" class="preview-img" />
+              <div v-else class="preview-placeholder">图标</div>
+            </div>
+            <div class="upload-controls">
+              <n-upload
+                :show-file-list="false"
+                :custom-request="handleFileUpload"
+                accept="image/*"
+              >
+                <n-button size="small" type="primary" secondary :loading="uploadLoading">
+                  上传图标图片
+                </n-button>
+              </n-upload>
+              <n-input
+                v-model:value="toolForm.icon"
+                size="small"
+                placeholder="或输入图片 URL 地址"
+                style="margin-top: 8px;"
+              />
+            </div>
+          </div>
+        </n-form-item>
+
+        <!-- 2. AI 名称 -->
+        <n-form-item label="AI 名称" required>
+          <n-input v-model:value="toolForm.name" placeholder="例如：Kimi, ChatGPT, Midjourney" />
+        </n-form-item>
+
+        <!-- 3. 工具分类 -->
+        <n-form-item label="工具分类">
+          <n-select v-model:value="toolForm.category" :options="CATEGORY_OPTIONS" />
+        </n-form-item>
+
+        <!-- 4. 官网链接 -->
+        <n-form-item label="官网链接">
+          <n-input v-model:value="toolForm.url" placeholder="例如：https://kimi.moonshot.cn/" />
+        </n-form-item>
+
+        <!-- 5. AI 描述 -->
+        <n-form-item label="AI 描述">
+          <n-input
+            v-model:value="toolForm.description"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入该 AI 工具的主要功能与特色描述..."
+          />
+        </n-form-item>
+
+        <!-- 6. 排序号 -->
+        <n-form-item label="排序权重">
+          <n-input-number v-model:value="toolForm.sortOrder" :min="0" style="width: 120px;" />
+        </n-form-item>
+      </n-form>
+
+      <template #footer>
+        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+          <n-button @click="showToolModal = false">取消</n-button>
+          <n-button type="primary" :loading="modalLoading" @click="handleSaveTool">
+            保存提交
+          </n-button>
+        </div>
+      </template>
+    </n-modal>
+  </div>
+</template>
+
+<style scoped>
+.tool-manage-container {
+  padding: 8px 0;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #1a1523;
+  margin: 0 0 6px 0;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: #7c7685;
+  margin: 0;
+}
+
+.add-btn {
+  font-weight: 700;
+  background: #6328bd;
+  box-shadow: 0 4px 14px rgba(99, 40, 189, 0.25);
+}
+
+.table-card {
+  border-radius: 16px;
+  border: 1px solid rgba(229, 226, 232, 0.6);
+  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.02);
+}
+
+.empty-state {
+  padding: 40px 0;
+}
+
+.tool-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tool-manage-item {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid #f0ecf5;
+  border-radius: 14px;
+  transition: all 0.2s ease;
+}
+
+.tool-manage-item:hover {
+  border-color: rgba(99, 40, 189, 0.3);
+  box-shadow: 0 6px 18px rgba(99, 40, 189, 0.04);
+}
+
+.icon-wrapper {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f6f3fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(99, 40, 189, 0.1);
+}
+
+.icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.icon-fallback {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(229, 226, 232, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.tool-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1523;
+}
+
+.sort-tag {
+  font-size: 12px;
+  color: #9a95a2;
+}
+
+.tool-desc {
+  font-size: 13px;
+  color: #665f70;
+  margin: 0 0 6px 0;
+  line-height: 1.4;
+}
+
+.url-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #6328bd;
+}
+
+.link-text {
+  color: #6328bd;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-text:hover {
+  text-decoration: underline;
+}
+
+.item-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Upload Preview Box */
+.upload-preview-block {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.icon-preview-box {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  border: 2px dashed #d9d5de;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #faf8fd;
+  flex-shrink: 0;
+}
+
+.preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview-placeholder {
+  font-size: 12px;
+  color: #9a95a2;
+}
+
+.upload-controls {
+  flex: 1;
+}
+</style>

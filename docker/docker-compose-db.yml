@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai_academy_db
+    environment:
+      POSTGRES_USER: ai_academy
+      POSTGRES_PASSWORD: ai_academy_prod_password_2026!
+      POSTGRES_DB: ai_academy
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: always
+
+volumes:
+  pgdata:

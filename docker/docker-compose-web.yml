@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: ai_academy_backend
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://ai_academy:ai_academy_prod_password_2026!@118.25.144.219:5432/ai_academy"
+      JWT_SECRET: "ai_academy_jwt_prod_secret_998877!"
+      JWT_REFRESH_SECRET: "ai_academy_refresh_prod_secret_998877!"
+      MINIMAX_API_KEY: "sk-cp-ie6JZyHX0XRm0rCI_brA-c9GpSwyO7pnVUdjGFjuOC0e8o3OBc-KN69eook4Uvl1MiISTcIt1LO6W-JDOZieTAAMKROobrUBQmGjWpr9yep7e1b5hxnVe8c"
+      MINIMAX_GROUP_ID: "2074384756799185113"
+    ports:
+      - "3000:3000"
+    volumes:
+      - uploads_data:/app/uploads
+    restart: always
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: ai_academy_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  uploads_data:

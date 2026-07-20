@@ -1,0 +1,239 @@
+import { Router, Request, Response } from 'express'
+import jwt from 'jsonwebtoken'
+import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
+import prisma from '../services/prisma'
+import { requireAuth } from '../middleware/auth'
+import { AuthenticatedRequest } from '../types'
+
+const router = Router()
+const JWT_SECRET = process.env.JWT_SECRET || 'ai_academy_secret_token_12345!'
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'ai_academy_refresh_secret_12345!'
+
+// ─── Phone Login ───────────────────────────────────────────────
+
+// POST /api/auth/phone/send-code — send SMS verification code
+router.post('/phone/send-code', async (req: Request, res: Response) => {
+  const { phone } = req.body
+  if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
+    return res.status(400).json({ error: '请输入正确的手机号' })
+  }
+
+  const code = String(Math.floor(100000 + Math.random() * 900000))
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000)
+
+  // Store code
+  await prisma.verificationCode.create({
+    data: { target: phone, code, type: 'sms', expiresAt },
+  })
+
+  // TODO: Send via Tencent Cloud SMS in production
+  console.log(`[DEV] SMS code for ${phone}: ${code}`)
+
+  return res.status(200).json({ message: '验证码已发送', devCode: code })
+})
+
+// POST /api/auth/phone/verify — verify SMS code and login/register
+router.post('/phone/verify', async (req: Request, res: Response) => {
+  const { phone, code } = req.body
+  if (!phone || !code) {
+    return res.status(400).json({ error: '手机号和验证码为必填项' })
+  }
+
+  // Verify code
+  const record = await prisma.verificationCode.findFirst({
+    where: { target: phone, code, type: 'sms', used: false },
+    orderBy: { createdAt: 'desc' },
+  })
+
+  if (!record || record.expiresAt < new Date()) {
+    return res.status(400).json({ error: '验证码错误或已过期' })
+  }
+
+  await prisma.verificationCode.update({
+    where: { id: record.id },
+    data: { used: true },
+  })
+
+  // Find or create user
+  let user = await prisma.user.findUnique({ where: { phone } })
+  const isNew = !user
+  if (!user) {
+    user = await prisma.user.create({
+      data: { phone, role: 'free' },
+    })
+  }
+
+  const tokens = await generateTokens(user.id, user.email || user.phone || '', user.isSubscribed, user.role)
+  return res.status(200).json({
+    message: isNew ? '注册成功' : '登录成功',
+    isNew,
+    ...tokens,
+    user: { id: user.id, phone: user.phone, email: user.email, isSubscribed: user.isSubscribed },
+  })
+})
+
+// ─── Email Login ───────────────────────────────────────────────
+
+// POST /api/auth/register — email + password registration
+router.post('/register', async (req: Request, res: Response) => {
+  const { email, password, nickname } = req.body
+
+  if (!email || !password) {
+    return res.status(400).json({ error: '邮箱和密码为必填项' })
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: '密码长度至少 8 位' })
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } })
+  if (existing) {
+    return res.status(400).json({ error: '该邮箱已注册' })
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10)
+  const user = await prisma.user.create({
+    data: { email, passwordHash, nickname: nickname || email.split('@')[0], role: 'free' },
+  })
+
+  const tokens = await generateTokens(user.id, user.email || '', false, user.role)
+  return res.status(201).json({
+    message: '注册成功',
+    ...tokens,
+    user: { id: user.id, email: user.email, nickname: user.nickname, isSubscribed: false },
+  })
+})
+
+// POST /api/auth/login — email + password login
+router.post('/login', async (req: Request, res: Response) => {
+  const { email, password } = req.body
+
+  if (!email || !password) {
+    return res.status(400).json({ error: '邮箱和密码为必填项' })
+  }
+
+  const user = await prisma.user.findUnique({ where: { email } })
+  if (!user || !user.passwordHash) {
+    return res.status(400).json({ error: '邮箱或密码错误' })
+  }
+
+  const valid = await bcrypt.compare(password, user.passwordHash)
+  if (!valid) {
+    return res.status(400).json({ error: '邮箱或密码错误' })
+  }
+
+  const tokens = await generateTokens(user.id, user.email || '', user.isSubscribed)
+  return res.status(200).json({
+    message: '登录成功',
+    ...tokens,
+    user: { id: user.id, email: user.email, nickname: user.nickname, isSubscribed: user.isSubscribed },
+  })
+})
+
+// ─── Admin Login ───────────────────────────────────────────────
+
+// POST /api/auth/admin/login — admin login with username + password
+router.post('/admin/login', async (req: Request, res: Response) => {
+  const { username, password } = req.body
+
+  if (!username || !password) {
+    return res.status(400).json({ error: '用户名和密码为必填项' })
+  }
+
+  const user = await prisma.user.findUnique({ where: { username } })
+  if (!user || !user.passwordHash || user.role !== 'admin') {
+    return res.status(401).json({ error: '用户名或密码错误，或无管理员权限' })
+  }
+
+  const valid = await bcrypt.compare(password, user.passwordHash)
+  if (!valid) {
+    return res.status(401).json({ error: '用户名或密码错误' })
+  }
+
+  const tokens = await generateTokens(user.id, user.username || '', user.isSubscribed, user.role)
+  return res.status(200).json({
+    message: '管理员登录成功',
+    ...tokens,
+    user: { id: user.id, username: user.username, nickname: user.nickname, role: user.role },
+  })
+})
+
+// ─── Current User ──────────────────────────────────────────────
+
+// GET /api/auth/me — get current user from JWT
+router.get('/me', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const user = await prisma.user.findUnique({
+    where: { id: req.user!.userId },
+    select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true },
+  })
+
+  if (!user) {
+    return res.status(404).json({ error: '用户不存在' })
+  }
+
+  return res.status(200).json(user)
+})
+
+// ─── Questionnaire ─────────────────────────────────────────────
+
+// POST /api/auth/questionnaire — save user questionnaire
+router.post('/questionnaire', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const { aiExperienceLevel, interests, dailyTime } = req.body
+  const userId = req.user!.userId
+
+  await prisma.userQuestionnaire.upsert({
+    where: { userId },
+    update: { aiExperienceLevel, interests, dailyTime },
+    create: { userId, aiExperienceLevel, interests, dailyTime },
+  })
+
+  return res.status(200).json({ message: '问卷已保存' })
+})
+
+// ─── Token Refresh ─────────────────────────────────────────────
+
+// POST /api/auth/refresh — refresh access token
+router.post('/refresh', async (req: Request, res: Response) => {
+  const { refreshToken } = req.body
+  if (!refreshToken) {
+    return res.status(400).json({ error: 'refreshToken 为必填项' })
+  }
+
+  const record = await prisma.refreshToken.findFirst({
+    where: { token: refreshToken, revoked: false },
+    include: { user: true },
+  })
+
+  if (!record || record.expiresAt < new Date()) {
+    return res.status(401).json({ error: 'Refresh token 无效或已过期' })
+  }
+
+  // Revoke old token
+  await prisma.refreshToken.update({ where: { id: record.id }, data: { revoked: true } })
+
+  const tokens = await generateTokens(record.user.id, record.user.email || record.user.phone || '', record.user.isSubscribed, record.user.role)
+  return res.status(200).json(tokens)
+})
+
+// ─── Helpers ───────────────────────────────────────────────────
+
+async function generateTokens(userId: string, identifier: string, isSubscribed: boolean, role?: string) {
+  const accessToken = jwt.sign(
+    { userId, email: identifier, isSubscribed, role: role || 'free' },
+    JWT_SECRET,
+    { expiresIn: '2h' },
+  )
+
+  const refreshToken = crypto.randomBytes(32).toString('hex')
+  await prisma.refreshToken.create({
+    data: {
+      userId,
+      token: refreshToken,
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    },
+  })
+
+  return { accessToken, refreshToken }
+}
+
+export default router

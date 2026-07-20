@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String   @id @default(uuid())
+  username         String?  @unique
+  phone            String?  @unique
+  email            String?  @unique
+  passwordHash     String?  @map("password_hash")
+  nickname         String?
+  avatar           String?
+  role             String   @default("free")
+  isSubscribed     Boolean  @default(false) @map("is_subscribed")
+  subscriptionPlan String?  @map("subscription_plan")
+  subscribedAt     DateTime? @map("subscribed_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  questionnaire UserQuestionnaire?
+  refreshTokens RefreshToken[]
+  progress      UserProgress[]
+  feedbacks     TutorialFeedback[]
+  liveQuestions LiveQuestion[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String
+  expiresAt DateTime @map("expires_at")
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model VerificationCode {
+  id        String   @id @default(uuid())
+  target    String
+  code      String
+  type      String
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([target, type, used])
+  @@map("verification_codes")
+}
+
+model UserQuestionnaire {
+  id                String   @id @default(uuid())
+  userId            String   @unique @map("user_id")
+  aiExperienceLevel String   @map("ai_experience_level")
+  interests         String[]
+  dailyTime         String   @map("daily_time")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_questionnaires")
+}
+
+model Tutorial {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  duration    Int      @default(5)
+  difficulty  String   @default("L1")
+  status      String   @default("draft")
+  toolName    String?  @map("tool_name")
+  toolUrl     String?  @map("tool_url")
+  videoUrl    String?  @map("video_url")
+  pdfUrl      String?  @map("pdf_url")
+  imageUrl    String?  @map("image_url")
+  content     String?  @map("content")
+  steps       Json?
+  prompt      String?
+  viewCount   Int      @default(0) @map("view_count")
+  doneCount   Int      @default(0) @map("done_count")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  tags          TutorialTag[]
+  feedbacks     TutorialFeedback[]
+  progress      UserProgress[]
+  liveQuestions LiveQuestion[]
+
+  @@map("tutorials")
+}
+
+model Tag {
+  id          String  @id @default(uuid())
+  name        String
+  type        String
+  parentId    String? @map("parent_id")
+  icon        String?
+  description String?
+  category    String?
+  sortOrder   Int     @default(0) @map("sort_order")
+  url         String?
+
+  tutorials TutorialTag[]
+
+  @@map("tags")
+}
+
+model TutorialTag {
+  tutorialId String @map("tutorial_id")
+  tagId      String @map("tag_id")
+
+  tutorial Tutorial @relation(fields: [tutorialId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([tutorialId, tagId])
+  @@map("tutorial_tags")
+}
+
+model TutorialFeedback {
+  id         String   @id @default(uuid())
+  tutorialId String   @map("tutorial_id")
+  userId     String?  @map("user_id")
+  result     String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tutorial Tutorial @relation(fields: [tutorialId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("tutorial_feedbacks")
+}
+
+model UserProgress {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  tutorialId  String    @map("tutorial_id")
+  status      String
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tutorial Tutorial @relation(fields: [tutorialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tutorialId])
+  @@map("user_progress")
+}
+
+model DemandGap {
+  id               String   @id @default(uuid())
+  query            String
+  count            Int      @default(1)
+  status           String   @default("pending")
+  linkedTutorialId String?  @map("linked_tutorial_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("demand_gaps")
+}
+
+model TrackingEvent {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  eventName  String   @map("event_name")
+  properties Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("tracking_events")
+}
+
+model LiveQuestion {
+  id           String   @id @default(uuid())
+  userId       String?  @map("user_id")
+  tutorialId   String?  @map("tutorial_id")
+  questionText String   @map("question_text")
+  status       String   @default("pending")
+  submittedAt  DateTime @default(now()) @map("submitted_at")
+
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tutorial Tutorial? @relation(fields: [tutorialId], references: [id], onDelete: SetNull)
+
+  @@map("live_questions")
+}
+
+model DailyFreeView {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  date       String
+  viewCount  Int      @default(0) @map("view_count")
+
+  @@unique([userId, date])
+  @@map("daily_free_views")
+}

@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build & Output
+dist/
+build/
+uploads/
+
+# Environment variables
+.env
+.env.local
+
+# IDE & System
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
+.agents/
+*.log

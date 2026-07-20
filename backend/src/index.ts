@@ -1,0 +1,79 @@
+import path from 'path'
+import express, { Request, Response } from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+
+// Load environment variables
+dotenv.config();
+
+// Import routes
+import authRoutes from './routes/auth';
+import tutorialRoutes from './routes/tutorials';
+import coachRoutes from './routes/coach';
+import progressRoutes from './routes/progress';
+import demandRoutes from './routes/demand';
+import paymentRoutes from './routes/payment';
+import adminRoutes from './routes/admin';
+import uploadRoutes from './routes/upload';
+import prisma from './services/prisma';
+import { handleTrackEvent } from './middleware/tracking';
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors({
+  origin: '*', // For development, allow all origins
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.use(express.json());
+
+// Static file serving for uploaded files
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Public routes (no auth required, for browsing)
+app.get('/api/tags', async (req, res) => {
+  try {
+    const { type } = req.query
+    const where: any = {}
+    if (type && typeof type === 'string') {
+      where.type = type
+    }
+    const tags = await prisma.tag.findMany({ where, orderBy: { sortOrder: 'asc' } })
+    return res.status(200).json(tags)
+  } catch (err) {
+    return res.status(500).json({ error: '服务器内部错误' })
+  }
+})
+
+// Routes registry
+app.use('/api/auth', authRoutes);
+app.use('/api/tutorials', tutorialRoutes);
+app.use('/api/coach', coachRoutes);
+app.use('/api/progress', progressRoutes);
+app.use('/api/demand', demandRoutes);
+app.use('/api/payment', paymentRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/upload', uploadRoutes);
+
+// Telemetry/Tracking endpoint
+app.post('/api/tracking', handleTrackEvent);
+
+// Simple health check endpoint
+app.get('/health', (req: Request, res: Response) => {
+  res.status(200).json({ status: 'UP', timestamp: new Date().toISOString() });
+});
+
+// Default route
+app.get('/', (req: Request, res: Response) => {
+  res.status(200).send('<h1>AI Academy Backend Server is running.</h1>');
+});
+
+// Start listening
+app.listen(PORT, () => {
+  console.log(`========================================`);
+  console.log(`  AI Academy backend running on port ${PORT}`);
+  console.log(`  Health check: http://localhost:${PORT}/health`);
+  console.log(`========================================`);
+});

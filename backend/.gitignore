@@ -1,0 +1,23 @@
+# Uploaded files (keep directory structure)
+uploads/*
+!uploads/.gitkeep
+
+# Dependencies
+node_modules
+
+# Build output
+dist
+
+# Environment
+.env
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store

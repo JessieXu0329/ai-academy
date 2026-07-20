@@ -1,0 +1,68 @@
+import { Router, Response, RequestHandler } from 'express'
+import multer from 'multer'
+import path from 'path'
+import { requireAuth, requireAdmin } from '../middleware/auth'
+import { AuthenticatedRequest } from '../types'
+
+const router = Router()
+
+// ─── Storage config ───────────────────────────────────────────
+const storage = multer.diskStorage({
+  destination: path.resolve(__dirname, '../../uploads'),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname)
+    const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+    cb(null, `${unique}${ext}`)
+  },
+})
+
+// ─── Image upload (max 5MB) ─────────────────────────────────
+const imageUpload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true)
+    } else {
+      cb(new Error('仅支持图片文件'))
+    }
+  },
+}).single('image')
+
+// ─── Video upload (max 200MB) ────────────────────────────────
+const videoUpload = multer({
+  storage,
+  limits: { fileSize: 200 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith('video/')) {
+      cb(null, true)
+    } else {
+      cb(new Error('仅支持视频文件'))
+    }
+  },
+}).single('video')
+
+// ─── Shared handler ──────────────────────────────────────────
+function handleUpload(uploadFn: RequestHandler) {
+  return (req: AuthenticatedRequest, res: Response) => {
+    uploadFn(req, res, (err: any) => {
+      if (err) {
+        if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ error: '文件大小超出限制' })
+        }
+        return res.status(400).json({ error: err.message || '上传失败' })
+      }
+      const file = (req as any).file
+      if (!file) {
+        return res.status(400).json({ error: '未选择文件' })
+      }
+      return res.status(200).json({ url: `/uploads/${file.filename}` })
+    })
+  }
+}
+
+// ─── Routes ──────────────────────────────────────────────────
+router.post('/image', requireAuth, requireAdmin, handleUpload(imageUpload))
+router.post('/video', requireAuth, requireAdmin, handleUpload(videoUpload))
+
+export default router
