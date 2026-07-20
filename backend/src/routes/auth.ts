@@ -6,6 +6,8 @@ import prisma from '../services/prisma'
 import { requireAuth } from '../middleware/auth'
 import { AuthenticatedRequest } from '../types'
 
+import { sendSmsCode } from '../services/sms'
+
 const router = Router()
 const JWT_SECRET = process.env.JWT_SECRET || 'ai_academy_secret_token_12345!'
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'ai_academy_refresh_secret_12345!'
@@ -27,10 +29,13 @@ router.post('/phone/send-code', async (req: Request, res: Response) => {
     data: { target: phone, code, type: 'sms', expiresAt },
   })
 
-  // TODO: Send via Tencent Cloud SMS in production
-  console.log(`[DEV] SMS code for ${phone}: ${code}`)
+  // Send via SMS service
+  await sendSmsCode(phone, code)
 
-  return res.status(200).json({ message: '验证码已发送', devCode: code })
+  return res.status(200).json({
+    message: '验证码已发送',
+    devCode: process.env.TENCENT_SMS_SECRET_ID ? undefined : code,
+  })
 })
 
 // POST /api/auth/phone/verify — verify SMS code and login/register
@@ -164,7 +169,7 @@ router.post('/admin/login', async (req: Request, res: Response) => {
 router.get('/me', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const user = await prisma.user.findUnique({
     where: { id: req.user!.userId },
-    select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true },
+    select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true },
   })
 
   if (!user) {
@@ -172,6 +177,28 @@ router.get('/me', requireAuth, async (req: AuthenticatedRequest, res: Response) 
   }
 
   return res.status(200).json(user)
+})
+
+// PUT /api/auth/profile — update current user's nickname and avatar
+router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const { nickname, avatar } = req.body
+  const userId = req.user!.userId
+
+  try {
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        nickname: nickname !== undefined ? nickname : undefined,
+        avatar: avatar !== undefined ? avatar : undefined,
+      },
+      select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true },
+    })
+
+    return res.status(200).json(updated)
+  } catch (err: any) {
+    console.error('Update profile error:', err)
+    return res.status(500).json({ error: '更新个人信息失败' })
+  }
 })
 
 // ─── Questionnaire ─────────────────────────────────────────────

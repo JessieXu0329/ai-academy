@@ -64,5 +64,6 @@ function handleUpload(uploadFn: RequestHandler) {
 // ─── Routes ──────────────────────────────────────────────────
 router.post('/image', requireAuth, requireAdmin, handleUpload(imageUpload))
 router.post('/video', requireAuth, requireAdmin, handleUpload(videoUpload))
+router.post('/avatar', requireAuth, handleUpload(imageUpload))
 
 export default router

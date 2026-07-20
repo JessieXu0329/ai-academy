@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
@@ -245,6 +246,20 @@ AI 会自动生成包括 **画面视觉**、**旁白口播** 和 **音效提示*
       })
     }
   }
+
+  // 3. Seed default Admin user
+  const adminPasswordHash = await bcrypt.hash('admin123', 10)
+  await prisma.user.upsert({
+    where: { username: 'admin' },
+    update: { passwordHash: adminPasswordHash, role: 'admin' },
+    create: {
+      username: 'admin',
+      passwordHash: adminPasswordHash,
+      nickname: '超级管理员',
+      role: 'admin',
+    },
+  })
+  console.log(`Seeded admin user (username: admin, password: admin123) successfully.`)
 
   console.log(`Seeded ${tutorialsData.length} tutorials with rich Markdown content successfully.`)
 }

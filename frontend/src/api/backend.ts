@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000'
+const BASE_URL = import.meta.env.VITE_BACKEND_URL ?? ''
 
 export const backendApi = axios.create({
   baseURL: BASE_URL,
@@ -64,6 +64,17 @@ export const authApi = {
     backendApi.post('/api/auth/phone/verify', { phone, code }),
 
   getMe: () => backendApi.get('/api/auth/me'),
+
+  updateProfile: (data: { nickname?: string; avatar?: string }) =>
+    backendApi.put('/api/auth/profile', data),
+
+  uploadAvatar: (file: File) => {
+    const fd = new FormData()
+    fd.append('image', file)
+    return backendApi.post('/api/upload/avatar', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
 
   submitQuestionnaire: (data: { aiExperienceLevel: string; interests: string[]; dailyTime: string }) =>
     backendApi.post('/api/auth/questionnaire', data),
@@ -164,6 +175,12 @@ export const paymentApi = {
 
   callback: (orderId: string) =>
     backendApi.post('/api/payment/callback', { orderId }),
+
+  cancelSubscription: () =>
+    backendApi.post('/api/payment/cancel-subscription'),
+
+  resumeSubscription: () =>
+    backendApi.post('/api/payment/resume-subscription'),
 }
 
 // ─── Tracking ──────────────────────────────────────────────────

@@ -43,6 +43,9 @@ async function handleSendCode() {
     const { data } = await authApi.phoneSendCode(phone.value)
     codeSent.value = true
     devCode.value = data.devCode || ''
+    if (data.devCode) {
+      code.value = data.devCode
+    }
     startCountdown()
   } catch (err: any) {
     error.value = err.response?.data?.error || '发送验证码失败'

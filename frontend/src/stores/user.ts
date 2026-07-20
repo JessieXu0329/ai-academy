@@ -9,6 +9,7 @@ interface UserInfo {
   avatar: string | null
   role: string
   isSubscribed: boolean
+  subscriptionPlan?: string | null
 }
 
 export const useUserStore = defineStore('user', {
@@ -16,6 +17,8 @@ export const useUserStore = defineStore('user', {
     user: null as UserInfo | null,
     initialized: false,
     showLoginModal: false,
+    showVipModal: false,
+    showProfileModal: false,
   }),
 
   getters: {
@@ -29,6 +32,22 @@ export const useUserStore = defineStore('user', {
 
     closeLogin() {
       this.showLoginModal = false
+    },
+
+    openVip() {
+      this.showVipModal = true
+    },
+
+    closeVip() {
+      this.showVipModal = false
+    },
+
+    openProfile() {
+      this.showProfileModal = true
+    },
+
+    closeProfile() {
+      this.showProfileModal = false
     },
     async fetchUser() {
       try {

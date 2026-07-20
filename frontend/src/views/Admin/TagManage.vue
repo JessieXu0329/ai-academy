@@ -79,7 +79,7 @@ async function handleFileUpload(options: { file: { file?: File } }) {
   uploadLoading.value = true
   try {
     const { data } = await adminApi.uploadImage(fileObj)
-    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000'
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || ''
     toolForm.value.icon = data.url.startsWith('http') ? data.url : `${backendUrl}${data.url}`
   } catch (err: any) {
     alert(err.response?.data?.error || '上传图片失败')

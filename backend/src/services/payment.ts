@@ -13,7 +13,7 @@ export async function createMockOrder(userId: string, planType: string): Promise
   const orderId = 'MOCK_ORD_' + Math.random().toString(36).substr(2, 9).toUpperCase()
   const prepayId = 'wx_prepay_' + Math.random().toString(36).substr(2, 15)
 
-  const amount = planType === 'yearly' ? 199.0 : 29.9
+  const amount = planType === 'yearly' ? 1.0 : 29.9
   const codeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=wechat://pay/prepay_id=${prepayId}`
 
   pendingMockOrders.set(orderId, { userId, planType, amount })

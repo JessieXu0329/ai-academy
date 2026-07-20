@@ -27,12 +27,29 @@ const defaultToolCatalog: Tag[] = toolCatalog.map((tool, index) => ({
 const router = useRouter()
 const userStore = useUserStore()
 const defaultAvatarUrl = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" fill="%236328bd"><circle cx="12" cy="12" r="12" fill="%23f0e6ff"/><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="%236328bd"/></svg>'
-const userMenuOptions = [
-  {
-    label: '退出登录',
-    key: 'logout',
+const userMenuOptions = computed(() => {
+  const options = [
+    {
+      label: '👤 个人信息',
+      key: 'profile',
+    },
+    {
+      label: userStore.user?.isSubscribed ? '👑 会员中心 (VIP已开通)' : '👑 会员中心',
+      key: 'vip',
+    },
+  ]
+  if (userStore.user?.role === 'admin') {
+    options.push({
+      label: '🛠️ 管理后台',
+      key: 'admin',
+    })
   }
-]
+  options.push({
+    label: '🚪 退出登录',
+    key: 'logout',
+  })
+  return options
+})
 
 const showConfirmLogout = ref(false)
 
@@ -47,7 +64,21 @@ const userDisplayName = computed(() => {
 })
 
 function handleUserMenuSelect(key: string) {
-  if (key === 'logout') {
+  if (key === 'profile') {
+    if (typeof userStore.openProfile === 'function') {
+      userStore.openProfile()
+    } else {
+      userStore.showProfileModal = true
+    }
+  } else if (key === 'vip') {
+    if (typeof userStore.openVip === 'function') {
+      userStore.openVip()
+    } else {
+      userStore.showVipModal = true
+    }
+  } else if (key === 'admin') {
+    router.push('/admin')
+  } else if (key === 'logout') {
     showConfirmLogout.value = true
   }
 }
@@ -177,15 +208,24 @@ onMounted(() => {
               </n-input>
             </div>
             <div v-if="userStore.isAuthenticated" class="user-profile-menu">
+              <!-- Golden VIP Center Button (Hidden for VIP users) -->
+              <button v-if="!userStore.user?.isSubscribed" class="vip-center-btn" @click="userStore.openVip()">
+                <span class="vip-crown">👑</span>
+                <span class="vip-text">会员中心</span>
+              </button>
+
               <n-dropdown :options="userMenuOptions" @select="handleUserMenuSelect">
-                <div class="user-trigger">
+                <div class="user-trigger" :class="{ 'is-vip-user': userStore.user?.isSubscribed }">
                   <n-avatar 
                     round 
                     size="medium" 
                     :src="userStore.user?.avatar || defaultAvatarUrl"
                     class="user-avatar"
                   />
-                  <span class="user-nickname">{{ userDisplayName }}</span>
+                  <span class="user-nickname">
+                    {{ userDisplayName }}
+                    <span v-if="userStore.user?.isSubscribed" class="vip-crown-badge">👑</span>
+                  </span>
                 </div>
               </n-dropdown>
               
@@ -428,7 +468,59 @@ onMounted(() => {
   transform: translateY(-1px);
 }
 
-/* Hero Section Styles */
+.user-profile-menu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vip-center-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  background: linear-gradient(135deg, #FFF6D6 0%, #FFD700 45%, #FFA500 100%);
+  border: 1px solid #FFC800;
+  border-radius: 20px;
+  color: #4A2800;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(255, 185, 0, 0.35);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+
+.vip-center-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 4px 16px rgba(255, 185, 0, 0.5);
+  background: linear-gradient(135deg, #FFF9E6 0%, #FFE033 45%, #FF9900 100%);
+}
+
+.vip-crown {
+  font-size: 14px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15));
+}
+
+.vip-crown-badge {
+  font-size: 15px;
+  margin-left: 3px;
+  display: inline-block;
+  vertical-align: middle;
+  filter: drop-shadow(0 1px 3px rgba(255, 185, 0, 0.6));
+}
+
+.user-nickname {
+  font-size: 14px;
+  font-weight: 600;
+  color: #4a4553;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
 .hero-section {
   background: radial-gradient(circle at 85% 30%, rgba(220, 204, 255, 0.45) 0%, rgba(246, 243, 255, 0.45) 45%, #ffffff 100%);
   padding: 60px 0;
@@ -1287,9 +1379,15 @@ onMounted(() => {
   font-size: 14px;
   font-weight: 600;
   color: #4a4553;
-  max-width: 100px;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+.user-trigger.is-vip-user .user-nickname {
+  color: #8A5A00;
+  font-weight: 700;
 }
 </style>

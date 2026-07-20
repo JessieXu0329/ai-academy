@@ -4,7 +4,7 @@ import { adminApi } from '../../api/backend'
 import type { Tag, Tutorial } from '../../api/types'
 import { useMessage } from 'naive-ui'
 
-const BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000'
+const BASE_URL = import.meta.env.VITE_BACKEND_URL || ''
 const message = useMessage()
 
 // ─── Template refs for file inputs ────────────────────────────

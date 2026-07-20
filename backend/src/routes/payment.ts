@@ -44,4 +44,36 @@ router.post('/callback', async (req: Request | any, res: Response) => {
   }
 });
 
+// POST /api/payment/cancel-subscription - Cancel VIP auto-renewal
+router.post('/cancel-subscription', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user!.userId;
+  try {
+    const prisma = require('../services/prisma').default;
+    await prisma.user.update({
+      where: { id: userId },
+      data: { subscriptionPlan: 'canceled' },
+    });
+    return res.status(200).json({ message: '已成功取消包年自动续费，您的会员服务将在到期后自动停止。' });
+  } catch (err: any) {
+    console.error('Cancel subscription error:', err);
+    return res.status(500).json({ error: '取消自动续费失败' });
+  }
+});
+
+// POST /api/payment/resume-subscription - Resume VIP auto-renewal
+router.post('/resume-subscription', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user!.userId;
+  try {
+    const prisma = require('../services/prisma').default;
+    await prisma.user.update({
+      where: { id: userId },
+      data: { subscriptionPlan: 'yearly' },
+    });
+    return res.status(200).json({ message: '已成功恢复包年自动续费！' });
+  } catch (err: any) {
+    console.error('Resume subscription error:', err);
+    return res.status(500).json({ error: '恢复自动续费失败' });
+  }
+});
+
 export default router;
