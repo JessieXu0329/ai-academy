@@ -1,0 +1,10 @@
+const fs = require('fs');
+const c = fs.readFileSync('d:/ai-academy/frontend/src/views/Tools/index.vue', 'utf8');
+const start = c.indexOf("if (activeCategory.value !== '全部') {");
+const end = c.indexOf('// 2. Search query filter');
+console.log('start:', start, 'end:', end);
+const before = c.substring(0, start);
+const after = c.substring(end);
+const fixed = before + "if (activeCategory.value !== '全部') {\n    list = list.filter((tool) => { const cats = (tool.category || '').split(',').filter(Boolean).map(s => s.trim()); return cats.includes(activeCategory.value); })\n  }\n\n" + after;
+fs.writeFileSync('d:/ai-academy/frontend/src/views/Tools/index.vue', fixed);
+console.log('Fixed!');

@@ -36,7 +36,7 @@ export interface Tutorial {
 export interface Tag {
   id: string
   name: string
-  type: 'scene' | 'tool' | 'role'
+  type: 'scene' | 'tool' | 'role' | 'overseas'
   parent_id?: string | null
   icon?: string | null
   sort_order: number

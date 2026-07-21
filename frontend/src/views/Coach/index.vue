@@ -1,73 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useUserStore } from '../../stores/user'
 
 const router = useRouter()
 const route = useRoute()
-const userStore = useUserStore()
 const backendUrl = import.meta.env.VITE_BACKEND_URL || ''
 
-const defaultAvatarUrl = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" fill="%236328bd"><circle cx="12" cy="12" r="12" fill="%23f0e6ff"/><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="%236328bd"/></svg>'
-const userMenuOptions = computed(() => {
-  const options = [
-    {
-      label: '👤 个人信息',
-      key: 'profile',
-    },
-    {
-      label: userStore.user?.isSubscribed ? '👑 会员中心 (VIP已开通)' : '👑 会员中心',
-      key: 'vip',
-    },
-  ]
-  if (userStore.user?.role === 'admin') {
-    options.push({
-      label: '🛠️ 管理后台',
-      key: 'admin',
-    })
-  }
-  options.push({
-    label: '🚪 退出登录',
-    key: 'logout',
-  })
-  return options
-})
-
-const showConfirmLogout = ref(false)
-
-const userDisplayName = computed(() => {
-  const u = userStore.user
-  if (!u) return ''
-  if (u.nickname) return u.nickname
-  if (u.phone && u.phone.length >= 4) {
-    return `AI学员#${u.phone.slice(-4)}`
-  }
-  return 'AI学员'
-})
-
-function handleUserMenuSelect(key: string) {
-  if (key === 'profile') {
-    if (typeof userStore.openProfile === 'function') {
-      userStore.openProfile()
-    } else {
-      userStore.showProfileModal = true
-    }
-  } else if (key === 'vip') {
-    if (typeof userStore.openVip === 'function') {
-      userStore.openVip()
-    } else {
-      userStore.showVipModal = true
-    }
-  } else if (key === 'admin') {
-    router.push('/admin')
-  } else if (key === 'logout') {
-    showConfirmLogout.value = true
-  }
-}
-
-function handleLogoutConfirm() {
-  userStore.clear()
-  showConfirmLogout.value = false
+interface MessageFile {
+  name: string
+  size?: string
+  type: 'image' | 'document'
+  previewUrl?: string
 }
 
 interface Message {
@@ -75,6 +18,7 @@ interface Message {
   sender: 'user' | 'coach'
   text: string
   status?: 'loading' | 'streaming' | 'done' | 'error'
+  files?: MessageFile[]
 }
 
 interface ChatSession {
@@ -83,12 +27,24 @@ interface ChatSession {
   messages: Message[]
 }
 
+interface UploadedFileItem {
+  id: string
+  file: File
+  name: string
+  size: string
+  type: 'image' | 'document'
+  previewUrl?: string
+}
+
 const sessions = ref<ChatSession[]>([])
 const activeSessionId = ref('')
 const chatPrompt = ref('')
 const isStreaming = ref(false)
 const chatContainerRef = ref<HTMLElement | null>(null)
 const chatInputRef = ref<HTMLTextAreaElement | null>(null)
+const fileInputRef = ref<HTMLInputElement | null>(null)
+const pendingFiles = ref<UploadedFileItem[]>([])
+const showMobileSidebar = ref(false)
 let activeAbortController: AbortController | null = null
 
 // Left panel pagination
@@ -115,6 +71,7 @@ const activeSession = computed(() => {
 
 function selectSession(id: string) {
   activeSessionId.value = id
+  showMobileSidebar.value = false
   scrollToBottom()
   nextTick(() => {
     if (chatInputRef.value) chatInputRef.value.focus()
@@ -141,6 +98,28 @@ function createNewSession() {
   scrollToBottom()
 }
 
+function deleteSession(id: string, event: Event) {
+  event.stopPropagation()
+  const idx = sessions.value.findIndex((s) => s.id === id)
+  if (idx !== -1) {
+    sessions.value.splice(idx, 1)
+    saveSessionsToStorage()
+
+    if (activeSessionId.value === id) {
+      if (sessions.value.length > 0) {
+        const nextActiveIdx = Math.min(idx, sessions.value.length - 1)
+        activeSessionId.value = sessions.value[nextActiveIdx].id
+      } else {
+        createNewSession()
+      }
+    }
+
+    if (currentPage.value > totalPages.value && totalPages.value > 0) {
+      currentPage.value = totalPages.value
+    }
+  }
+}
+
 function saveSessionsToStorage() {
   localStorage.setItem('coach_chat_sessions_v3', JSON.stringify(sessions.value))
 }
@@ -156,12 +135,6 @@ function loadSessionsFromStorage() {
   } else {
     sessions.value = []
   }
-
-  if (sessions.value.length > 0) {
-    activeSessionId.value = sessions.value[0].id
-  } else {
-    activeSessionId.value = ''
-  }
 }
 
 function scrollToBottom() {
@@ -172,31 +145,68 @@ function scrollToBottom() {
   })
 }
 
+// File Upload Handler Functions
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return bytes + ' B'
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+}
+
+function triggerFileUpload() {
+  if (fileInputRef.value) {
+    fileInputRef.value.click()
+  }
+}
+
+function handleFileSelect(event: Event) {
+  const target = event.target as HTMLInputElement
+  if (!target.files || target.files.length === 0) return
+
+  const selectedFiles = Array.from(target.files)
+  for (const file of selectedFiles) {
+    if (pendingFiles.value.length >= 5) {
+      alert('单次最多允许上传 5 个文件')
+      break
+    }
+    const isImage = file.type.startsWith('image/')
+    let previewUrl: string | undefined = undefined
+    if (isImage) {
+      previewUrl = URL.createObjectURL(file)
+    }
+    pendingFiles.value.push({
+      id: `file-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      file,
+      name: file.name,
+      size: formatFileSize(file.size),
+      type: isImage ? 'image' : 'document',
+      previewUrl,
+    })
+  }
+  target.value = ''
+}
+
+function removePendingFile(id: string) {
+  const index = pendingFiles.value.findIndex((f) => f.id === id)
+  if (index !== -1) {
+    if (pendingFiles.value[index].previewUrl) {
+      URL.revokeObjectURL(pendingFiles.value[index].previewUrl!)
+    }
+    pendingFiles.value.splice(index, 1)
+  }
+}
+
 async function handleSend() {
   const msg = chatPrompt.value.trim()
-  if (!msg || isStreaming.value) return
+  if ((!msg && pendingFiles.value.length === 0) || isStreaming.value) return
 
+  const currentFiles = [...pendingFiles.value]
+  pendingFiles.value = []
   chatPrompt.value = ''
   isStreaming.value = true
 
-  // If no session exists, create one dynamically
+  // If no active session exists, create one dynamically
   if (!activeSession.value) {
-    const newId = `session-${Date.now()}`
-    const newSession: ChatSession = {
-      id: newId,
-      title: `对话：${msg.slice(0, 15)}${msg.length > 15 ? '...' : ''}`,
-      messages: [
-        {
-          id: `msg-${Date.now()}-1`,
-          sender: 'coach',
-          text: '你好！我是你的 AI 学习教练。请在这里输入你想要学习的 AI 知识或想要演练的实战场景，我将为你进行针对性的模拟与指导。',
-        },
-      ],
-    }
-    sessions.value.unshift(newSession)
-    activeSessionId.value = newId
-    currentPage.value = 1
-    saveSessionsToStorage()
+    createNewSession()
   }
 
   const session = activeSession.value
@@ -210,11 +220,19 @@ async function handleSend() {
 
   const isFirstUserMsg = session.messages.filter((m) => m.sender === 'user').length === 0
 
+  const fileInfos: MessageFile[] = currentFiles.map((f) => ({
+    name: f.name,
+    size: f.size,
+    type: f.type,
+    previewUrl: f.previewUrl,
+  }))
+
   // Append user message
   session.messages.push({
     id: userMsgId,
     sender: 'user',
     text: msg,
+    files: fileInfos.length > 0 ? fileInfos : undefined,
   })
 
   // Append loading coach message
@@ -227,9 +245,10 @@ async function handleSend() {
 
   scrollToBottom()
 
-  // Dynamically update session title based on the user's first message
+  // Dynamically update session title based on the user's first message or file name
   if (isFirstUserMsg) {
-    session.title = `对话：${msg.slice(0, 15)}${msg.length > 15 ? '...' : ''}`
+    const titleText = msg || (currentFiles[0] ? `上传文件: ${currentFiles[0].name}` : '新演练')
+    session.title = `对话：${titleText.slice(0, 15)}${titleText.length > 15 ? '...' : ''}`
   }
 
   // Prep conversation history for backend
@@ -240,12 +259,31 @@ async function handleSend() {
   activeAbortController = new AbortController()
 
   try {
-    const response = await fetch(`${backendUrl}/api/coach/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: msg, history: conversationHistory }),
-      signal: activeAbortController.signal,
-    })
+    let response: Response
+
+    if (currentFiles.length > 0) {
+      // Send via FormData if files attached
+      const formData = new FormData()
+      formData.append('message', msg)
+      formData.append('history', JSON.stringify(conversationHistory))
+      currentFiles.forEach((f) => {
+        formData.append('files', f.file)
+      })
+
+      response = await fetch(`${backendUrl}/api/coach/chat`, {
+        method: 'POST',
+        body: formData,
+        signal: activeAbortController.signal,
+      })
+    } else {
+      // Send standard JSON request
+      response = await fetch(`${backendUrl}/api/coach/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg, history: conversationHistory }),
+        signal: activeAbortController.signal,
+      })
+    }
 
     if (!response.body) {
       throw new Error('ReadableStream not supported')
@@ -319,13 +357,24 @@ function handleKeydown(event: KeyboardEvent) {
 
 onMounted(() => {
   loadSessionsFromStorage()
+
+  // Check if top session is an unused empty fresh session
+  const topSession = sessions.value[0]
+  const isTopEmpty = topSession && topSession.messages.filter((m) => m.sender === 'user').length === 0
+
+  if (isTopEmpty) {
+    activeSessionId.value = topSession.id
+  } else {
+    // Automatically jump to a brand new session upon refresh / page load
+    createNewSession()
+  }
+
   scrollToBottom()
 
   // Capture prompt from homepage search/submit redirect
   const promptQuery = route.query.prompt
   if (typeof promptQuery === 'string' && promptQuery.trim()) {
     chatPrompt.value = promptQuery.trim()
-    // Clear URL prompt query parameter without page reload
     void router.replace({ path: '/coach' })
     nextTick(() => {
       void handleSend()
@@ -336,69 +385,21 @@ onMounted(() => {
 
 <template>
   <n-layout class="coach-page">
-    <!-- Navbar (same premium navbar as homepage) -->
-    <header class="main-header">
-      <nav class="nav">
-        <div class="nav-left">
-          <div class="brand" @click="router.push('/')">
-            <svg class="logo-icon" viewBox="0 0 24 24" width="28" height="28">
-              <path fill="currentColor" d="M12 3L1 9l11 6l9-4.91V17h2V9L12 3z M5.47 18.5C6.73 20 8.53 21 12 21s5.27-1 6.53-2.5c-.26-.91-1.04-1.5-2.03-1.5H7.5c-.99 0-1.77.59-2.03 1.5z"/>
-            </svg>
-            <span>AI 学堂</span>
-          </div>
-          <div class="nav-menu">
-            <n-button text class="nav-tab" @click="router.push('/')">首页</n-button>
-            <n-button text class="nav-tab" @click="router.push('/browse?type=scene')">AI 案例库</n-button>
-            <n-button text class="nav-tab" @click="router.push('/tools')">AI 工具库</n-button>
-            <n-button text class="nav-tab active" @click="router.push('/coach')">AI 教练场</n-button>
-            <n-button text class="nav-tab" @click="router.push('/browse?type=role')">AI 知识库</n-button>
-          </div>
-        </div>
-        <div class="nav-right">
-          <div v-if="userStore.isAuthenticated" class="user-profile-menu">
-            <!-- Golden VIP Center Button (Hidden for VIP users) -->
-            <button v-if="!userStore.user?.isSubscribed" class="vip-center-btn" @click="userStore.openVip()">
-              <span class="vip-crown">👑</span>
-              <span class="vip-text">会员中心</span>
-            </button>
-
-            <n-dropdown :options="userMenuOptions" @select="handleUserMenuSelect">
-              <div class="user-trigger" :class="{ 'is-vip-user': userStore.user?.isSubscribed }">
-                <n-avatar 
-                  round 
-                  size="medium" 
-                  :src="userStore.user?.avatar || defaultAvatarUrl"
-                  class="user-avatar"
-                />
-                <span class="user-nickname">
-                  {{ userDisplayName }}
-                  <span v-if="userStore.user?.isSubscribed" class="vip-crown-badge">👑</span>
-                </span>
-              </div>
-            </n-dropdown>
-            
-            <!-- Logout Confirmation Dialog -->
-            <n-modal
-              v-model:show="showConfirmLogout"
-              preset="dialog"
-              title="确认提示"
-              content="你确定退出登录吗？"
-              positive-text="确定"
-              negative-text="取消"
-              @positive-click="handleLogoutConfirm"
-              @negative-click="showConfirmLogout = false"
-            />
-          </div>
-          <n-button v-else type="primary" round class="login-button" @click="userStore.openLogin()">登录</n-button>
-        </div>
-      </nav>
-    </header>
-
     <div class="coach-layout">
+      <!-- Mobile Backdrop Overlay -->
+      <div 
+        v-if="showMobileSidebar" 
+        class="mobile-backdrop" 
+        @click="showMobileSidebar = false"
+      ></div>
+
       <!-- Left Panel: 对话记录 (Conversation History) -->
-      <aside class="left-panel">
+      <aside class="left-panel" :class="{ 'show-mobile': showMobileSidebar }">
         <div class="panel-header">
-          <span class="panel-title">对话记录</span>
+          <div class="panel-header-top">
+            <span class="panel-title">对话记录</span>
+            <button class="mobile-close-btn" @click="showMobileSidebar = false">✕</button>
+          </div>
           <button class="new-chat-btn" @click="createNewSession">+ 新建对话</button>
         </div>
         
@@ -410,12 +411,19 @@ onMounted(() => {
             :class="{ active: activeSessionId === session.id }"
             @click="selectSession(session.id)"
           >
-            <!-- Note: Stale conversations prefix icons removed per user request -->
             <span class="history-text">{{ session.title }}</span>
+            <button 
+              class="delete-session-btn" 
+              title="删除对话" 
+              @click.stop="deleteSession(session.id, $event)"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
           </div>
         </div>
 
-        <!-- Pagination Controls -->
         <div class="pagination-footer">
           <button class="pag-btn" :disabled="currentPage === 1" @click="prevPage">
             &lt; 上一页
@@ -426,10 +434,15 @@ onMounted(() => {
         </div>
       </aside>
 
-      <!-- Middle Panel: Chat Panel -->
+      <!-- Main Chat Panel (Takes full width, responsive) -->
       <main class="middle-panel">
-        <!-- Title bar -->
+        <!-- Title bar with mobile sidebar toggle -->
         <div class="chat-header">
+          <button class="mobile-toggle-btn" @click="showMobileSidebar = true" title="查看历史对话">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
           <div class="coach-logo-bg">
             <span class="coach-logo-text">C</span>
           </div>
@@ -452,8 +465,24 @@ onMounted(() => {
 
               <!-- Message Bubble -->
               <div class="message-bubble">
+                <!-- Render Attached Files if present -->
+                <div v-if="msg.files && msg.files.length > 0" class="message-files-list">
+                  <div 
+                    v-for="(f, i) in msg.files" 
+                    :key="i" 
+                    class="msg-file-card"
+                  >
+                    <img v-if="f.type === 'image' && f.previewUrl" :src="f.previewUrl" class="msg-img-preview" />
+                    <div class="msg-file-info">
+                      <span class="msg-file-icon">{{ f.type === 'image' ? '🖼️' : '📄' }}</span>
+                      <span class="msg-file-name">{{ f.name }}</span>
+                      <span v-if="f.size" class="msg-file-size">{{ f.size }}</span>
+                    </div>
+                  </div>
+                </div>
+
                 <n-spin v-if="msg.status === 'loading' && !msg.text" size="small" class="loading-spin" />
-                <p v-else class="message-text">{{ msg.text }}</p>
+                <p v-else-if="msg.text" class="message-text">{{ msg.text }}</p>
               </div>
 
               <!-- Avatar for user -->
@@ -472,7 +501,7 @@ onMounted(() => {
               <h2 class="welcome-title">AI 教练场</h2>
               <p class="welcome-subtitle">你的专属 AI 对话学习与实战演练教练</p>
               <div class="welcome-card">
-                <p class="welcome-desc">请在下方输入你想要学习的 AI 场景或实战需求，教练将为你进行针对性的模拟与指导。</p>
+                <p class="welcome-desc">请在下方输入你想要学习的 AI 场景或选择文件/图片上传，教练将为你进行针对性的模拟与指导。</p>
               </div>
             </div>
           </template>
@@ -481,18 +510,60 @@ onMounted(() => {
         <!-- Input Area -->
         <div class="chat-input-area">
           <div class="input-box-wrapper">
+            <!-- Uploaded Files Preview Chips -->
+            <div v-if="pendingFiles.length > 0" class="pending-files-bar">
+              <div 
+                v-for="file in pendingFiles" 
+                :key="file.id" 
+                class="file-chip"
+              >
+                <img v-if="file.type === 'image' && file.previewUrl" :src="file.previewUrl" class="chip-thumb" />
+                <span v-else class="chip-icon">📄</span>
+                <div class="chip-text">
+                  <span class="chip-name">{{ file.name }}</span>
+                  <span class="chip-size">{{ file.size }}</span>
+                </div>
+                <button class="chip-remove" @click="removePendingFile(file.id)" title="删除附件">✕</button>
+              </div>
+            </div>
+
+            <!-- Text Area -->
             <textarea
               ref="chatInputRef"
               v-model="chatPrompt"
-              placeholder="请在这里输入你想要学习的 AI 场景或实战需求，教练将为你进行针对性的模拟与指导..."
+              placeholder="请输入你想学习的 AI 场景，或选择文件/图片上传，教练将为你进行指导..."
               class="message-textarea"
               :disabled="isStreaming"
               @keydown="handleKeydown"
             ></textarea>
+
+            <!-- Hidden File Input -->
+            <input 
+              ref="fileInputRef"
+              type="file"
+              multiple
+              accept="image/*,.pdf,.docx,.txt,.md"
+              class="hidden-file-input"
+              @change="handleFileSelect"
+            />
+
+            <!-- Bottom Action Row: Upload Button + Send Button -->
             <div class="button-row">
+              <button 
+                class="upload-btn"
+                :disabled="isStreaming"
+                @click="triggerFileUpload"
+                title="上传图片或文档（支持 png, jpg, pdf, docx, txt 等）"
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                </svg>
+                <span>上传文件</span>
+              </button>
+
               <button
                 class="send-btn"
-                :disabled="!chatPrompt.trim() || isStreaming"
+                :disabled="(!chatPrompt.trim() && pendingFiles.length === 0) || isStreaming"
                 @click="handleSend"
               >
                 {{ isStreaming ? '发送中' : '发送' }}
@@ -501,79 +572,6 @@ onMounted(() => {
           </div>
         </div>
       </main>
-
-      <!-- Right Panel: 教练信息 (Coach Metadata) -->
-      <aside class="right-panel">
-        <h3 class="right-title">教练信息：模型 Minimax3.0</h3>
-
-        <div class="meta-stack">
-          <!-- Card 1: Model Version -->
-          <div class="meta-card">
-            <div class="meta-icon-bg">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#6328bd" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            </div>
-            <div class="meta-info">
-              <span class="meta-label">模型版本：</span>
-              <span class="meta-val">Minimax3.0</span>
-            </div>
-          </div>
-
-          <!-- Card 2: Core Capability -->
-          <div class="meta-card">
-            <div class="meta-icon-bg">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#6328bd" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            </div>
-            <div class="meta-info">
-              <span class="meta-label">核心功能：</span>
-              <span class="meta-val">支持文字生成</span>
-            </div>
-          </div>
-
-          <!-- Card 3: Input Support -->
-          <div class="meta-card">
-            <div class="meta-icon-bg">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#6328bd" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </div>
-            <div class="meta-info">
-              <span class="meta-label">输入支持：</span>
-              <span class="meta-val">阅读docx、png等文件</span>
-            </div>
-          </div>
-
-          <!-- Card 4: Output Support -->
-          <div class="meta-card">
-            <div class="meta-icon-bg">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#6328bd" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <div class="meta-info">
-              <span class="meta-label">输出支持：</span>
-              <span class="meta-val">生成图片</span>
-            </div>
-          </div>
-
-          <!-- Card 5: More -->
-          <div class="meta-card">
-            <div class="meta-icon-bg">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#6328bd" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 10.742l5.076-2.538m0 7.584l-5.076-2.538m3.378-5.742c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm3.378 7.584c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm0-7.584c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
-              </svg>
-            </div>
-            <div class="meta-info">
-              <span class="meta-label">更多：</span>
-              <span class="meta-val">提供定制化模拟对抗与指导</span>
-            </div>
-          </div>
-        </div>
-      </aside>
     </div>
   </n-layout>
 </template>
@@ -598,7 +596,7 @@ onMounted(() => {
   z-index: 100;
 }
 .nav {
-  max-width: 1360px;
+  max-width: 1440px;
   height: 72px;
   margin: 0 auto;
   padding: 0 40px;
@@ -711,20 +709,15 @@ onMounted(() => {
   filter: drop-shadow(0 1px 3px rgba(255, 185, 0, 0.6));
 }
 
-.user-trigger.is-vip-user .user-nickname {
-  color: #8A5A00;
-  font-weight: 700;
-}
-
-/* Page Layout */
+/* Page Layout: Left history sidebar (260px) + Main chat area (1fr) */
 .coach-layout {
-  max-width: 1360px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 32px 40px 60px 40px;
+  padding: 24px 32px 32px 32px;
   display: grid;
-  grid-template-columns: 240px 1fr 280px;
-  gap: 24px;
-  height: calc(100vh - 72px - 92px); /* Fits exactly on screen with padding */
+  grid-template-columns: 260px 1fr;
+  gap: 20px;
+  height: calc(100vh - 72px - 32px);
   min-height: 560px;
 }
 
@@ -737,6 +730,7 @@ onMounted(() => {
   box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
   display: flex;
   flex-direction: column;
+  transition: transform 0.3s ease;
 }
 .panel-header {
   display: flex;
@@ -746,10 +740,24 @@ onMounted(() => {
   border-bottom: 1px solid rgba(240, 238, 243, 0.8);
   padding-bottom: 14px;
 }
+.panel-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .panel-title {
   font-size: 15px;
   font-weight: 700;
   color: #1a1523;
+}
+.mobile-close-btn {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: #7c7685;
+  cursor: pointer;
+  padding: 4px;
 }
 .new-chat-btn {
   width: 100%;
@@ -774,6 +782,11 @@ onMounted(() => {
   overflow-y: auto;
 }
 .history-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
   color: #5a5463;
   padding: 10px 12px;
@@ -792,10 +805,33 @@ onMounted(() => {
   font-weight: 700;
 }
 .history-text {
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: block;
+}
+.delete-session-btn {
+  opacity: 0;
+  visibility: hidden;
+  background: none;
+  border: none;
+  color: #938d9c;
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+.history-item:hover .delete-session-btn {
+  opacity: 1;
+  visibility: visible;
+}
+.delete-session-btn:hover {
+  color: #d93025;
+  background-color: rgba(217, 48, 37, 0.12);
 }
 .pagination-footer {
   display: flex;
@@ -818,7 +854,7 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
-/* Middle Main Chat Panel */
+/* Middle Main Chat Panel (Fills page) */
 .middle-panel {
   background: #ffffff;
   border: 1px solid rgba(229, 226, 232, 0.6);
@@ -836,6 +872,19 @@ onMounted(() => {
   gap: 12px;
   padding: 0 20px;
   flex-shrink: 0;
+}
+.mobile-toggle-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: #6328bd;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+
+}
+.mobile-toggle-btn:hover {
+  background-color: #f0e6ff;
 }
 .coach-logo-bg {
   width: 32px;
@@ -855,6 +904,9 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 800;
   color: #1a1523;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .chat-messages {
   flex: 1;
@@ -920,6 +972,46 @@ onMounted(() => {
   display: block;
 }
 
+/* Attached Files inside Message Bubble */
+.message-files-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.msg-file-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.msg-img-preview {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.msg-file-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.msg-file-name {
+  font-weight: 600;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msg-file-size {
+  color: #7c7685;
+  font-size: 11px;
+}
+
 /* Chat Input Area */
 .chat-input-area {
   padding: 16px 20px 20px 20px;
@@ -928,16 +1020,17 @@ onMounted(() => {
 }
 .input-box-wrapper {
   border: 1px solid rgba(217, 213, 222, 0.8);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   background-color: #ffffff;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 .input-box-wrapper:focus-within {
   border-color: #6328bd;
+  box-shadow: 0 0 0 3px rgba(99, 40, 189, 0.08);
 }
 .message-textarea {
   border: none;
@@ -949,20 +1042,106 @@ onMounted(() => {
   height: 60px;
   font-family: inherit;
 }
+.hidden-file-input {
+  display: none;
+}
+
+/* Pending File Preview Bar */
+.pending-files-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(229, 226, 232, 0.8);
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f0e6ff;
+  border: 1px solid rgba(99, 40, 189, 0.2);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #4a1d8f;
+}
+.chip-thumb {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.chip-icon {
+  font-size: 14px;
+}
+.chip-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.chip-name {
+  font-weight: 600;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip-size {
+  font-size: 10px;
+  color: #7c7685;
+}
+.chip-remove {
+  background: none;
+  border: none;
+  color: #7c7685;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+}
+.chip-remove:hover {
+  color: #d93025;
+}
+
+/* Action Button Row */
 .button-row {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
 }
+.upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8f7fb;
+  border: 1px solid #e0daeb;
+  border-radius: 18px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6328bd;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.upload-btn:hover {
+  background: #f0e6ff;
+  border-color: #6328bd;
+}
+.upload-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .send-btn {
   background-color: #6328bd;
   color: #ffffff;
   border: none;
   border-radius: 18px;
-  padding: 6px 18px;
+  padding: 6px 20px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s, transform 0.1s;
 }
 .send-btn:hover {
   background-color: #52209e;
@@ -973,79 +1152,54 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
-/* Right Panel: 教练信息 (Coach Info) */
-.right-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.right-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #1a1523;
-  margin: 0;
-}
-.meta-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.meta-card {
-  background: #ffffff;
-  border: 1px solid rgba(229, 226, 232, 0.6);
-  border-radius: 10px;
-  padding: 14px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
-}
-.meta-icon-bg {
-  width: 36px;
-  height: 36px;
-  background-color: #f0e6ff;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.meta-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.meta-label {
-  font-size: 11px;
-  color: #7c7685;
-  margin-bottom: 2px;
-}
-.meta-val {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1a1523;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Responsive Overrides */
-@media (max-width: 1100px) {
-  .coach-layout {
-    grid-template-columns: 200px 1fr;
-  }
-  .right-panel {
-    display: none;
-  }
-}
+/* Responsive & Mobile Adaptation */
 @media (max-width: 800px) {
   .coach-layout {
     grid-template-columns: 1fr;
+    padding: 12px;
+    height: calc(100vh - 72px - 24px);
+  }
+  .mobile-toggle-btn {
+    display: flex;
+  }
+  .mobile-close-btn {
+    display: block;
   }
   .left-panel {
     display: none;
   }
+  .left-panel.show-mobile {
+    display: flex;
+    position: fixed;
+    top: 72px;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    z-index: 200;
+    border-radius: 0 12px 12px 0;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
+  }
+  .mobile-backdrop {
+    position: fixed;
+    top: 72px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 150;
+    backdrop-filter: blur(2px);
+  }
+  .message-row {
+    max-width: 95%;
+  }
+  .chat-messages {
+    padding: 16px 12px;
+  }
+  .chat-input-area {
+    padding: 12px;
+  }
 }
+
 @media (max-width: 640px) {
   .nav {
     padding: 0 16px;

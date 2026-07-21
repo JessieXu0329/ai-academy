@@ -12,7 +12,7 @@ const isEditTool = ref(false)
 const currentToolId = ref<string | null>(null)
 const toolForm = ref({
   name: '',
-  category: '对话AI',
+  categories: ['对话AI'],
   icon: '',
   description: '',
   url: '',
@@ -27,6 +27,7 @@ const CATEGORY_OPTIONS = [
   { label: '视频制作', value: '视频制作' },
   { label: '写作助手', value: '写作助手' },
   { label: '数据分析', value: '数据分析' },
+  { label: '海外', value: '海外' },
   { label: '其它', value: '其它' },
 ]
 
@@ -50,7 +51,7 @@ function openCreateTool() {
   currentToolId.value = null
   toolForm.value = {
     name: '',
-    category: '对话AI',
+    categories: ['对话AI'],
     icon: '',
     description: '',
     url: '',
@@ -64,7 +65,7 @@ function openEditTool(tool: Tag) {
   currentToolId.value = tool.id
   toolForm.value = {
     name: tool.name,
-    category: tool.category || '其它',
+    categories: (tool.category || '').split(',').filter(Boolean),
     icon: tool.icon || '',
     description: tool.description || '',
     url: tool.url || '',
@@ -97,7 +98,7 @@ async function handleSaveTool() {
     const payload = {
       name: toolForm.value.name.trim(),
       type: 'tool',
-      category: toolForm.value.category,
+      category: toolForm.value.categories.join(','),
       icon: toolForm.value.icon || undefined,
       description: toolForm.value.description || undefined,
       url: toolForm.value.url || undefined,
@@ -170,8 +171,8 @@ onMounted(() => {
           <div class="item-body">
             <div class="title-row">
               <span class="tool-name">{{ tool.name }}</span>
-              <n-tag size="small" type="primary" round class="cat-badge">
-                {{ tool.category || '对话AI' }}
+              <n-tag v-for="cat in (tool.category || '').split(',')" :key="cat" size="small" type="primary" round class="cat-badge">
+                {{ cat.trim() }}
               </n-tag>
               <span class="sort-tag">#{{ tool.sortOrder }}</span>
             </div>
@@ -238,7 +239,7 @@ onMounted(() => {
 
         <!-- 3. 工具分类 -->
         <n-form-item label="工具分类">
-          <n-select v-model:value="toolForm.category" :options="CATEGORY_OPTIONS" />
+          <n-select v-model:value="toolForm.categories" :options="CATEGORY_OPTIONS" multiple />
         </n-form-item>
 
         <!-- 4. 官网链接 -->
@@ -374,6 +375,7 @@ onMounted(() => {
 .title-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 6px;
 }

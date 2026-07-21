@@ -1,4 +1,4 @@
-export type TagType = 'scene' | 'tool' | 'role'
+export type TagType = 'scene' | 'tool' | 'role' | 'overseas'
 
 export interface Tag {
   id: string

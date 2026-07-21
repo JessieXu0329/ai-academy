@@ -17,8 +17,8 @@ router.post('/tags', requireAuth, requireAdmin, async (req: AuthenticatedRequest
   if (!name || !type) {
     return res.status(400).json({ error: '名称和类型为必填项' })
   }
-  if (!['scene', 'tool', 'role'].includes(type)) {
-    return res.status(400).json({ error: '无效的标签类型，可选值：scene, tool, role' })
+  if (!['scene', 'tool', 'role', 'overseas'].includes(type)) {
+    return res.status(400).json({ error: '无效的标签类型，可选值：scene, tool, role, overseas' })
   }
   try {
     const tag = await prisma.tag.create({
