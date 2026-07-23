@@ -31,7 +31,15 @@ app.use(cors({
 app.use(express.json());
 
 // Static file serving for uploaded files
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '../uploads'), {
+  maxAge: '1d',
+  setHeaders: (res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS')
+    res.setHeader('Accept-Ranges', 'bytes')
+  }
+}));
+
 
 // Public routes (no auth required, for browsing)
 app.get('/api/tags', async (req, res) => {

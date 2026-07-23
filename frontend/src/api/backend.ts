@@ -7,10 +7,22 @@ export function formatImageUrl(url: string | null | undefined): string {
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
     return url
   }
-  const host = BASE_URL || (typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:3000` : 'http://localhost:3000')
-  const path = url.startsWith('/') ? url : `/${url}`
-  return `${host}${path}`
+  const cleanPath = url.startsWith('/') ? url : `/${url}`
+  
+  if (BASE_URL) {
+    return `${BASE_URL.replace(/\/$/, '')}${cleanPath}`
+  }
+  
+  if (typeof window !== 'undefined') {
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      return `http://${window.location.hostname}:3000${cleanPath}`
+    }
+    return `${window.location.origin}${cleanPath}`
+  }
+  
+  return cleanPath
 }
+
 
 export const backendApi = axios.create({
   baseURL: BASE_URL,

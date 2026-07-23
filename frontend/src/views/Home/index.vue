@@ -162,8 +162,13 @@ onMounted(() => {
               loop
               muted
               playsinline
+              webkit-playsinline="true"
+              x5-playsinline="true"
+              x5-video-player-type="h5"
+              preload="metadata"
               class="hero-video-player"
             ></video>
+
             <img v-else src="../../images/hero_illustration.png" alt="AI 学习" class="hero-3d-img" />
           </div>
 
