@@ -19,6 +19,8 @@ const router = createRouter({
       }),
     },
     { path: '/coach', name: 'coach', component: () => import('../views/Coach/index.vue') },
+    { path: '/knowledge', name: 'knowledge', component: () => import('../views/Knowledge/index.vue') },
+    { path: '/knowledge/:id', name: 'knowledge-detail', component: () => import('../views/Knowledge/index.vue') },
     { path: '/admin', name: 'admin', component: () => import('../views/Admin/index.vue') },
   ],
 })

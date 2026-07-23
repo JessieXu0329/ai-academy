@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { toolCatalog, type ToolItem } from '../../utils/tools'
+import { toolCatalog, TOOL_CATEGORIES, type ToolItem } from '../../utils/tools'
 import { tagApi } from '../../api/backend'
 
 const dbTools = ref<ToolItem[]>([])
@@ -28,7 +28,7 @@ const searchQuery = ref('')
 const activeCategory = ref('全部')
 const categoryExpanded = ref(true)
 
-const categories = ['对话AI', '图像生成', '视频制作', '写作助手', '数据分析', '海外', '其它']
+const categories = TOOL_CATEGORIES.filter((c) => c.key !== '全部').map((c) => c.key)
 
 function toggleCategoryExpand() {
   categoryExpanded.value = !categoryExpanded.value
@@ -52,17 +52,21 @@ const filteredTools = computed(() => {
 
   // 1. Category filter
   if (activeCategory.value !== '全部') {
-    list = list.filter((tool) => { const cats = (tool.category || '').split(',').filter(Boolean).map(s => s.trim()); return cats.includes(activeCategory.value); })
+    list = list.filter((tool) => {
+      const cats = (tool.category || '').split(',').filter(Boolean).map((s) => s.trim())
+      return cats.includes(activeCategory.value)
+    })
   }
 
-// 2. Search query filter
+  // 2. Search query filter
   const q = searchQuery.value.trim().toLowerCase()
   if (q) {
-    list = list.filter((tool) => 
-      tool.name.toLowerCase().includes(q) || 
-      tool.description.toLowerCase().includes(q) ||
-      tool.category.toLowerCase().includes(q) ||
-      tool.roleTag.toLowerCase().includes(q)
+    list = list.filter(
+      (tool) =>
+        tool.name.toLowerCase().includes(q) ||
+        tool.description.toLowerCase().includes(q) ||
+        tool.category.toLowerCase().includes(q) ||
+        tool.roleTag.toLowerCase().includes(q)
     )
   }
 
@@ -73,7 +77,6 @@ function openTool(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-// White background style for default tool logo background
 function getLogoBgStyle(_name?: string): Record<string, string> {
   return { backgroundColor: '#ffffff', border: '1px solid rgba(229, 226, 232, 0.8)' }
 }
@@ -98,7 +101,7 @@ function getLogoBgStyle(_name?: string): Record<string, string> {
           </n-input>
         </div>
 
-        <!-- Standalone "全部" Button (Placed above "工具分类" and made bold) -->
+        <!-- Standalone "全部" Button -->
         <div
           class="standalone-all-btn"
           :class="{ active: activeCategory === '全部' }"
@@ -129,7 +132,10 @@ function getLogoBgStyle(_name?: string): Record<string, string> {
 
       <!-- Right Main Content Area -->
       <main class="main-area">
-        <h1 class="main-title">AI 工具库</h1>
+        <div class="section-header-bar">
+          <h1 class="main-title">AI 工具库</h1>
+          <span class="results-count">共 {{ filteredTools.length }} 款工具</span>
+        </div>
 
         <div class="tools-grid">
           <div
@@ -141,10 +147,7 @@ function getLogoBgStyle(_name?: string): Record<string, string> {
             <!-- Card Left: Icon Block -->
             <div class="tool-card-left">
               <div class="tool-icon-bg" :style="getLogoBgStyle(tool.name)">
-                <!-- Custom Uploaded Icon Image -->
                 <img v-if="tool.icon" :src="tool.icon" alt="icon" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" />
-
-                <!-- Unified Default AI Tool Icon -->
                 <svg v-else viewBox="0 0 24 24" class="logo-vector-svg" fill="none" stroke="#6328bd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="4" y="4" width="16" height="16" rx="4"/>
                   <rect x="9" y="9" width="6" height="6" rx="1"/>
@@ -181,256 +184,87 @@ function getLogoBgStyle(_name?: string): Record<string, string> {
   background-color: #f8f7fb;
 }
 
-/* Header & Navigation Styles */
-.main-header {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(229, 226, 232, 0.6);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-.nav {
-  max-width: 1360px;
-  height: 72px;
-  margin: 0 auto;
-  padding: 0 40px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.nav-left, .nav-right {
-  display: flex;
-  align-items: center;
-}
-.nav-left {
-  gap: 40px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 20px;
-  font-weight: 800;
-  color: #6328bd;
-  cursor: pointer;
-  user-select: none;
-}
-.logo-icon {
-  color: #6328bd;
-}
-.nav-menu {
-  display: flex;
-  gap: 28px;
-}
-.nav-tab {
-  height: 72px;
-  padding: 0 4px;
-  font-size: 15px;
-  color: #5a5463;
-  font-weight: 500;
-  position: relative;
-  transition: color 0.25s;
-}
-.nav-tab:hover {
-  color: #6328bd;
-}
-.nav-tab.active {
-  color: #6328bd;
-  font-weight: 700;
-}
-.nav-tab.active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background-color: #6328bd;
-  border-radius: 3px 3px 0 0;
-}
-.nav-right {
-  gap: 20px;
-}
-.search-wrapper {
-  width: 240px;
-}
-.nav-search {
-  --n-color: #f6f5f8 !important;
-  --n-border: 1px solid rgba(217, 213, 222, 0.8) !important;
-  --n-border-hover: 1px solid #6328bd !important;
-  --n-border-focus: 1px solid #6328bd !important;
-  --n-box-shadow-focus: 0 0 0 2px rgba(99, 40, 189, 0.1) !important;
-  border-radius: 20px;
-}
-.search-icon {
-  font-size: 14px;
-  color: #888;
-}
-.search-icon-svg {
-  width: 16px;
-  height: 16px;
-  opacity: 0.65;
-  vertical-align: middle;
-}
-.login-button {
-  min-width: 80px;
-  height: 38px;
-  background-color: #6328bd;
-  border: none;
-  font-weight: 600;
-  transition: background-color 0.25s, transform 0.15s;
-}
-.login-button:hover {
-  background-color: #52209e;
-  transform: translateY(-1px);
-}
-
-.user-profile-menu {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.vip-center-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 14px;
-  background: linear-gradient(135deg, #FFF6D6 0%, #FFD700 45%, #FFA500 100%);
-  border: 1px solid #FFC800;
-  border-radius: 20px;
-  color: #4A2800;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 2px 10px rgba(255, 185, 0, 0.35);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  user-select: none;
-}
-
-.vip-center-btn:hover {
-  transform: translateY(-1px) scale(1.04);
-  box-shadow: 0 4px 16px rgba(255, 185, 0, 0.5);
-  background: linear-gradient(135deg, #FFF9E6 0%, #FFE033 45%, #FF9900 100%);
-}
-
-.vip-crown {
-  font-size: 14px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15));
-}
-
-.vip-crown-badge {
-  font-size: 15px;
-  margin-right: 3px;
-  display: inline-block;
-  vertical-align: middle;
-  filter: drop-shadow(0 1px 3px rgba(255, 185, 0, 0.6));
-}
-
-.user-trigger.is-vip-user .user-nickname {
-  color: #8A5A00;
-  font-weight: 700;
-}
-
-/* Page Layout */
 .tools-layout {
-  max-width: 1360px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 32px 40px 60px 40px;
+  padding: 32px 40px;
   display: grid;
   grid-template-columns: 240px 1fr;
   gap: 32px;
 }
 
-/* Sidebar Styles */
+/* Left Sidebar */
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 .sidebar-search {
-  width: 100%;
+  margin-bottom: 4px;
 }
 .search-input {
-  --n-border: 1px solid rgba(217, 213, 222, 0.8) !important;
-  --n-border-hover: 1px solid #6328bd !important;
-  --n-border-focus: 1px solid #6328bd !important;
-  border-radius: 8px;
-}
-.sidebar-search-icon {
-  font-size: 14px;
-  color: #888;
+  width: 100%;
 }
 .sidebar-search-icon-svg {
   width: 16px;
   height: 16px;
-  opacity: 0.65;
-  vertical-align: middle;
 }
+
 .standalone-all-btn {
-  font-size: 15px;
+  padding: 10px 16px;
+  font-size: 14px;
   font-weight: 700;
-  color: #1a1523;
-  padding: 12px 16px;
-  background: #ffffff;
-  border: 1px solid rgba(229, 226, 232, 0.6);
-  border-radius: 12px;
+  color: #5a5463;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
-  text-align: left;
 }
 .standalone-all-btn:hover {
-  background-color: #f3f0f9;
-  color: #6328bd;
-  border-color: rgba(99, 40, 189, 0.2);
-}
-.standalone-all-btn.active {
   background-color: #f0e6ff;
   color: #6328bd;
-  border-color: rgba(99, 40, 189, 0.25);
 }
+.standalone-all-btn.active {
+  background-color: #6328bd;
+  color: #ffffff;
+}
+
 .filter-group {
   background: #ffffff;
   border: 1px solid rgba(229, 226, 232, 0.6);
   border-radius: 12px;
-  padding: 16px 8px;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
+  padding: 16px;
 }
 .filter-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  font-size: 15px;
+  justify-content: space-between;
+  font-size: 14px;
   font-weight: 700;
   color: #1a1523;
-  padding: 0 8px 12px 8px;
-  border-bottom: 1px solid rgba(240, 238, 243, 0.8);
-  margin-bottom: 8px;
   cursor: pointer;
   user-select: none;
+  margin-bottom: 12px;
 }
 .arrow-chevron {
   font-size: 10px;
-  color: #9a95a2;
-  transition: transform 0.2s;
+  color: #7c7685;
+  transition: transform 0.2s ease;
 }
 .arrow-chevron.collapsed {
   transform: rotate(180deg);
 }
+
 .filter-options {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .filter-item {
-  font-size: 14px;
+  font-size: 13px;
   color: #5a5463;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
   font-weight: 500;
@@ -445,72 +279,80 @@ function getLogoBgStyle(_name?: string): Record<string, string> {
   font-weight: 700;
 }
 
-/* Main Area Styles */
+/* Main Content Area */
 .main-area {
   display: flex;
   flex-direction: column;
 }
+
+.section-header-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
 .main-title {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   color: #1a1523;
-  margin: 0 0 24px 0;
+  margin: 0;
 }
+.results-count {
+  font-size: 13px;
+  color: #7c7685;
+}
+
+/* Tools Grid */
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 20px;
 }
+
 .tool-card {
   background: #ffffff;
   border: 1px solid rgba(229, 226, 232, 0.6);
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 18px;
   display: flex;
   gap: 16px;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
-  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
   cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.02);
 }
 .tool-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(99, 40, 189, 0.06);
-  border-color: rgba(99, 40, 189, 0.2);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(99, 40, 189, 0.1);
+  border-color: rgba(99, 40, 189, 0.3);
 }
 
-/* Tool Card Left Block */
 .tool-card-left {
   flex-shrink: 0;
 }
 .tool-icon-bg {
-  width: 72px;
-  height: 72px;
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s ease;
-}
-.tool-card:hover .tool-icon-bg {
-  transform: scale(1.03);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
 }
 .logo-vector-svg {
-  width: 36px;
-  height: 36px;
+  width: 24px;
+  height: 24px;
 }
 
-/* Tool Card Right Block */
 .tool-card-right {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 .tool-tags {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 .tool-tag-badge {
   font-size: 11px;
@@ -519,111 +361,50 @@ function getLogoBgStyle(_name?: string): Record<string, string> {
   font-weight: 600;
 }
 .cat-badge {
-  background-color: #e8f0fe;
-  color: #1a73e8;
+  background-color: #f0e6ff;
+  color: #6328bd;
 }
 .role-badge {
-  background-color: #fef0f0;
-  color: #f56c6c;
+  background-color: #f8f7fb;
+  color: #7c7685;
 }
+
 .tool-card-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: #1a1523;
   margin: 0 0 6px 0;
-  line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tool-card-desc {
-  font-size: 12px;
+  font-size: 13px;
   color: #7c7685;
-  margin: 0 0 16px 0;
-  line-height: 1.6;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.5;
+  margin: 0 0 12px 0;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  flex-grow: 1;
+  overflow: hidden;
+  height: 38px;
 }
 .tool-action-btn {
-  align-self: flex-start;
   font-size: 12px;
+  font-weight: 700;
   color: #6328bd;
-  background-color: #ffffff;
-  border: 1px solid rgba(99, 40, 189, 0.4);
-  border-radius: 16px;
-  padding: 6px 16px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.2s ease;
-}
-.tool-card:hover .tool-action-btn {
-  background-color: #6328bd;
-  color: #ffffff;
-  border-color: #6328bd;
-}
-
-/* Responsive Overrides */
-@media (max-width: 1200px) {
-  .tools-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-@media (max-width: 960px) {
-  .tools-layout {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 24px 20px;
-  }
-}
-@media (max-width: 640px) {
-  .nav {
-    padding: 0 16px;
-  }
-  .nav-menu, .search-wrapper {
-    display: none;
-  }
-  .tools-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.user-profile-menu {
-  display: flex;
-  align-items: center;
-}
-.user-trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 20px;
-  transition: background-color 0.2s;
-}
-.user-trigger:hover {
-  background-color: #f3f0f9;
-}
-.user-avatar {
-  background-color: #f0e6ff;
-  border: 1px solid rgba(99, 40, 189, 0.1);
-}
-.user-nickname {
-  font-size: 14px;
-  font-weight: 600;
-  color: #4a4553;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin-top: auto;
   display: inline-flex;
   align-items: center;
 }
-.user-trigger.is-vip-user .user-nickname {
-  color: #8A5A00;
-  font-weight: 700;
+
+@media (max-width: 900px) {
+  .tools-layout {
+    grid-template-columns: 1fr;
+    padding: 20px 16px;
+  }
+  .sidebar {
+    display: none;
+  }
 }
 </style>

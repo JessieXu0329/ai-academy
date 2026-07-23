@@ -32,42 +32,76 @@ const loading = ref(false)
 const loadError = ref('')
 
 const searchQuery = ref('')
-const activeSceneTag = ref('全部')
+const activeToolTag = ref('全部')
 const activeRoleTag = ref('全部')
+const activeSceneTag = ref('全部')
 
-const sceneExpanded = ref(true)
+const toolExpanded = ref(true)
 const roleExpanded = ref(true)
+const sceneExpanded = ref(true)
 
-const sceneCategories = ['办公应用', '创意设计', '影音制作', '数据分析', '客服与支持']
-const roleCategories = ['市场营销', '产品经理', '程序员', 'HR & 行政', '内容运营']
+const toolCategories = [
+  '对话助手',
+  'AI搜索',
+  '智能体',
+  'AI知识库',
+  'AI视频',
+  '视频剪辑',
+  'AI音乐',
+  'AI生图',
+  'AI设计',
+  'AI编程',
+  'AI做PPT',
+  'AI数据分析',
+  'AI教辅',
+  'AI健康',
+  'AI数字人',
+  'Claw',
+  '其它',
+]
+const roleCategories = ['市场营销', '产品经理', '程序员', 'HR & 行政', '内容运营', '其它']
+const sceneCategories = ['办公应用', '创意设计', '影音制作', '数据分析', '客服与支持', '其它']
 
-function toggleSceneExpand() {
-  sceneExpanded.value = !sceneExpanded.value
+function toggleToolExpand() {
+  toolExpanded.value = !toolExpanded.value
 }
 
 function toggleRoleExpand() {
   roleExpanded.value = !roleExpanded.value
 }
 
-function selectSceneTag(cat: string) {
-  if (activeSceneTag.value === cat) {
-    activeSceneTag.value = '全部' // Deselect on click again
+function toggleSceneExpand() {
+  sceneExpanded.value = !sceneExpanded.value
+}
+
+function selectToolTag(tool: string) {
+  if (activeToolTag.value === tool) {
+    activeToolTag.value = '全部'
   } else {
-    activeSceneTag.value = cat
+    activeToolTag.value = tool
   }
 }
 
 function selectRoleTag(role: string) {
   if (activeRoleTag.value === role) {
-    activeRoleTag.value = '全部' // Deselect on click again
+    activeRoleTag.value = '全部'
   } else {
     activeRoleTag.value = role
   }
 }
 
+function selectSceneTag(cat: string) {
+  if (activeSceneTag.value === cat) {
+    activeSceneTag.value = '全部'
+  } else {
+    activeSceneTag.value = cat
+  }
+}
+
 function resetAllFilters() {
-  activeSceneTag.value = '全部'
+  activeToolTag.value = '全部'
   activeRoleTag.value = '全部'
+  activeSceneTag.value = '全部'
   searchQuery.value = ''
 }
 
@@ -87,7 +121,7 @@ function getTutorialIcon(title: string) {
 
 function getTutorialTags(tutorial: Tutorial) {
   if (!tutorial.tags) return []
-  return tutorial.tags.map(t => t.tag)
+  return tutorial.tags.map((t) => t.tag)
 }
 
 async function fetchTutorials() {
@@ -97,7 +131,7 @@ async function fetchTutorials() {
     const { data } = await backendApi.get('/api/tutorials')
     tutorials.value = (data ?? []) as Tutorial[]
   } catch (err: any) {
-    loadError.value = '案例加载失败，请稍后重试'
+    loadError.value = '教程加载失败，请稍后重试'
     console.error('Failed to fetch tutorials:', err)
   } finally {
     loading.value = false
@@ -107,57 +141,80 @@ async function fetchTutorials() {
 const filteredTutorials = computed(() => {
   let list = tutorials.value
 
-  // 1. Search filter
+  // 1. Search query filter
   const q = searchQuery.value.trim().toLowerCase()
   if (q) {
-    list = list.filter(t => 
-      t.title.toLowerCase().includes(q) || 
-      (t.description && t.description.toLowerCase().includes(q))
+    list = list.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        (t.description && t.description.toLowerCase().includes(q))
     )
   }
 
-  // 2. Scene filter
-  if (activeSceneTag.value !== '全部') {
-    list = list.filter(t => 
-      t.tags?.some((rt) => rt.tag.name === activeSceneTag.value && rt.tag.type === 'scene')
+  // 2. Tool category filter
+  if (activeToolTag.value !== '全部') {
+    const rawSel = activeToolTag.value.toLowerCase()
+    const selected = rawSel === 'aippt' ? 'ppt' : rawSel
+    list = list.filter(
+      (t) =>
+        t.title.toLowerCase().includes(selected) ||
+        (t.description && t.description.toLowerCase().includes(selected)) ||
+        t.tags?.some(
+          (rt) =>
+            rt.tag.name.toLowerCase().includes(selected) ||
+            (rt.tag.type === 'tool' && rt.tag.name.toLowerCase().includes(selected))
+        )
     )
   }
 
-  // 3. Role filter
+  // 3. Role category filter
   if (activeRoleTag.value !== '全部') {
-    list = list.filter(t => 
+    list = list.filter((t) =>
       t.tags?.some((rt) => rt.tag.name === activeRoleTag.value && rt.tag.type === 'role')
+    )
+  }
+
+  // 4. Scene category filter
+  if (activeSceneTag.value !== '全部') {
+    list = list.filter((t) =>
+      t.tags?.some((rt) => rt.tag.name === activeSceneTag.value && rt.tag.type === 'scene')
     )
   }
 
   return list
 })
 
-// Initialize from route query params
 function initFromRoute() {
   if (route.query.q) {
     searchQuery.value = String(route.query.q)
   }
   if (route.query.tag) {
     const tagVal = String(route.query.tag)
-    if (route.query.type === 'scene' || route.query.type === 'sceneTag') {
-      activeSceneTag.value = tagVal
+    if (route.query.type === 'tool' || route.query.type === 'toolTag') {
+      activeToolTag.value = tagVal
     } else if (route.query.type === 'role' || route.query.type === 'roleTag') {
       activeRoleTag.value = tagVal
+    } else if (route.query.type === 'scene' || route.query.type === 'sceneTag') {
+      activeSceneTag.value = tagVal
     } else {
-      // Fallback check
-      if (sceneCategories.includes(tagVal)) {
-        activeSceneTag.value = tagVal
+      if (toolCategories.includes(tagVal)) {
+        activeToolTag.value = tagVal
       } else if (roleCategories.includes(tagVal)) {
         activeRoleTag.value = tagVal
+      } else if (sceneCategories.includes(tagVal)) {
+        activeSceneTag.value = tagVal
       }
     }
   }
 }
 
-watch(() => route.query, () => {
-  initFromRoute()
-}, { deep: true })
+watch(
+  () => route.query,
+  () => {
+    initFromRoute()
+  },
+  { deep: true }
+)
 
 onMounted(() => {
   fetchTutorials()
@@ -184,16 +241,35 @@ onMounted(() => {
           </n-input>
         </div>
 
-        <!-- Standalone "全部" Button (Placed above "场景类别" and made bold) -->
+        <!-- Standalone "全部" Button -->
         <div
           class="standalone-all-btn"
-          :class="{ active: activeSceneTag === '全部' && activeRoleTag === '全部' }"
+          :class="{ active: activeToolTag === '全部' && activeRoleTag === '全部' && activeSceneTag === '全部' }"
           @click="resetAllFilters"
         >
           全部
         </div>
 
-        <!-- Accordion: 场景类别 -->
+        <!-- Accordion 1: 岗位类别 -->
+        <div class="filter-group">
+          <div class="filter-header" @click="toggleRoleExpand">
+            <span>岗位类别</span>
+            <span class="arrow-chevron" :class="{ collapsed: !roleExpanded }">▲</span>
+          </div>
+          <div v-show="roleExpanded" class="filter-options">
+            <div
+              v-for="role in roleCategories"
+              :key="role"
+              class="filter-item"
+              :class="{ active: activeRoleTag === role }"
+              @click="selectRoleTag(role)"
+            >
+              {{ role }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion 2: 场景类别 -->
         <div class="filter-group">
           <div class="filter-header" @click="toggleSceneExpand">
             <span>场景类别</span>
@@ -212,21 +288,21 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- Accordion: 岗位适配 -->
+        <!-- Accordion 3: 工具类别 -->
         <div class="filter-group">
-          <div class="filter-header" @click="toggleRoleExpand">
-            <span>岗位适配</span>
-            <span class="arrow-chevron" :class="{ collapsed: !roleExpanded }">▲</span>
+          <div class="filter-header" @click="toggleToolExpand">
+            <span>工具类别</span>
+            <span class="arrow-chevron" :class="{ collapsed: !toolExpanded }">▲</span>
           </div>
-          <div v-show="roleExpanded" class="filter-options">
+          <div v-show="toolExpanded" class="filter-options">
             <div
-              v-for="role in roleCategories"
-              :key="role"
+              v-for="tool in toolCategories"
+              :key="tool"
               class="filter-item"
-              :class="{ active: activeRoleTag === role }"
-              @click="selectRoleTag(role)"
+              :class="{ active: activeToolTag === tool }"
+              @click="selectToolTag(tool)"
             >
-              {{ role }}
+              {{ tool }}
             </div>
           </div>
         </div>
@@ -234,12 +310,15 @@ onMounted(() => {
 
       <!-- Right Main Content Area -->
       <main class="main-area">
-        <h1 class="main-title">AI 案例库</h1>
+        <div class="header-bar">
+          <h1 class="main-title">AI 教程库</h1>
+          <span class="results-count">共 {{ filteredTutorials.length }} 门教程</span>
+        </div>
 
         <n-spin :show="loading">
           <n-empty
             v-if="!loading && !filteredTutorials.length"
-            description="暂时没有找到相关案例，请更换筛选条件或搜索词试试"
+            description="暂时没有找到相关教程，请更换筛选条件或搜索词试试"
             class="empty-view"
           />
 
@@ -261,18 +340,18 @@ onMounted(() => {
               <div class="case-card-right">
                 <div class="case-tags">
                   <span
-                    v-for="tag in getTutorialTags(item)"
-                    :key="tag.id"
-                    class="case-tag-badge"
-                    :class="tag.type === 'scene' ? 'scene-badge' : 'role-badge'"
+                    v-for="t in getTutorialTags(item)"
+                    :key="t.id"
+                    class="tag-badge"
                   >
-                    {{ tag.name }}
+                    {{ t.name }}
                   </span>
                 </div>
                 <h3 class="case-card-title">{{ item.title }}</h3>
-                <p class="case-card-desc">{{ item.description || '暂无详细描述，点击进入学习系统课程。' }}</p>
-                <div class="case-action-btn">
-                  查看教程
+                <p class="case-card-desc">{{ item.description }}</p>
+                <div class="case-footer">
+                  <span class="meta-item">⏱️ {{ item.duration }} 分钟</span>
+                  <span class="start-link">开始学习 &gt;</span>
                 </div>
               </div>
             </div>
@@ -292,256 +371,87 @@ onMounted(() => {
   background-color: #f8f7fb;
 }
 
-/* Header & Navigation Styles */
-.main-header {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(229, 226, 232, 0.6);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-.nav {
-  max-width: 1360px;
-  height: 72px;
-  margin: 0 auto;
-  padding: 0 40px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.nav-left, .nav-right {
-  display: flex;
-  align-items: center;
-}
-.nav-left {
-  gap: 40px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 20px;
-  font-weight: 800;
-  color: #6328bd;
-  cursor: pointer;
-  user-select: none;
-}
-.logo-icon {
-  color: #6328bd;
-}
-.nav-menu {
-  display: flex;
-  gap: 28px;
-}
-.nav-tab {
-  height: 72px;
-  padding: 0 4px;
-  font-size: 15px;
-  color: #5a5463;
-  font-weight: 500;
-  position: relative;
-  transition: color 0.25s;
-}
-.nav-tab:hover {
-  color: #6328bd;
-}
-.nav-tab.active {
-  color: #6328bd;
-  font-weight: 700;
-}
-.nav-tab.active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background-color: #6328bd;
-  border-radius: 3px 3px 0 0;
-}
-.nav-right {
-  gap: 20px;
-}
-.search-wrapper {
-  width: 240px;
-}
-.nav-search {
-  --n-color: #f6f5f8 !important;
-  --n-border: 1px solid rgba(217, 213, 222, 0.8) !important;
-  --n-border-hover: 1px solid #6328bd !important;
-  --n-border-focus: 1px solid #6328bd !important;
-  --n-box-shadow-focus: 0 0 0 2px rgba(99, 40, 189, 0.1) !important;
-  border-radius: 20px;
-}
-.search-icon {
-  font-size: 14px;
-  color: #888;
-}
-.search-icon-svg {
-  width: 16px;
-  height: 16px;
-  opacity: 0.65;
-  vertical-align: middle;
-}
-.login-button {
-  min-width: 80px;
-  height: 38px;
-  background-color: #6328bd;
-  border: none;
-  font-weight: 600;
-  transition: background-color 0.25s, transform 0.15s;
-}
-.login-button:hover {
-  background-color: #52209e;
-  transform: translateY(-1px);
-}
-
-.user-profile-menu {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.vip-center-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 14px;
-  background: linear-gradient(135deg, #FFF6D6 0%, #FFD700 45%, #FFA500 100%);
-  border: 1px solid #FFC800;
-  border-radius: 20px;
-  color: #4A2800;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 2px 10px rgba(255, 185, 0, 0.35);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  user-select: none;
-}
-
-.vip-center-btn:hover {
-  transform: translateY(-1px) scale(1.04);
-  box-shadow: 0 4px 16px rgba(255, 185, 0, 0.5);
-  background: linear-gradient(135deg, #FFF9E6 0%, #FFE033 45%, #FF9900 100%);
-}
-
-.vip-crown {
-  font-size: 14px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15));
-}
-
-.vip-crown-badge {
-  font-size: 15px;
-  margin-right: 3px;
-  display: inline-block;
-  vertical-align: middle;
-  filter: drop-shadow(0 1px 3px rgba(255, 185, 0, 0.6));
-}
-
-.user-trigger.is-vip-user .user-nickname {
-  color: #8A5A00;
-  font-weight: 700;
-}
-
-/* Page Layout */
 .browse-layout {
-  max-width: 1360px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 32px 40px 60px 40px;
+  padding: 32px 40px;
   display: grid;
   grid-template-columns: 240px 1fr;
   gap: 32px;
 }
 
-/* Sidebar Styles */
+/* Left Sidebar */
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 .sidebar-search {
-  width: 100%;
+  margin-bottom: 4px;
 }
 .search-input {
-  --n-border: 1px solid rgba(217, 213, 222, 0.8) !important;
-  --n-border-hover: 1px solid #6328bd !important;
-  --n-border-focus: 1px solid #6328bd !important;
-  border-radius: 8px;
-}
-.sidebar-search-icon {
-  font-size: 14px;
-  color: #888;
+  width: 100%;
 }
 .sidebar-search-icon-svg {
   width: 16px;
   height: 16px;
-  opacity: 0.65;
-  vertical-align: middle;
 }
+
 .standalone-all-btn {
-  font-size: 15px;
+  padding: 10px 16px;
+  font-size: 14px;
   font-weight: 700;
-  color: #1a1523;
-  padding: 12px 16px;
-  background: #ffffff;
-  border: 1px solid rgba(229, 226, 232, 0.6);
-  border-radius: 12px;
+  color: #5a5463;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
-  text-align: left;
 }
 .standalone-all-btn:hover {
-  background-color: #f3f0f9;
-  color: #6328bd;
-  border-color: rgba(99, 40, 189, 0.2);
-}
-.standalone-all-btn.active {
   background-color: #f0e6ff;
   color: #6328bd;
-  border-color: rgba(99, 40, 189, 0.25);
 }
+.standalone-all-btn.active {
+  background-color: #6328bd;
+  color: #ffffff;
+}
+
 .filter-group {
   background: #ffffff;
   border: 1px solid rgba(229, 226, 232, 0.6);
   border-radius: 12px;
-  padding: 16px 8px;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
+  padding: 16px;
 }
 .filter-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  font-size: 15px;
+  justify-content: space-between;
+  font-size: 14px;
   font-weight: 700;
   color: #1a1523;
-  padding: 0 8px 12px 8px;
-  border-bottom: 1px solid rgba(240, 238, 243, 0.8);
-  margin-bottom: 8px;
   cursor: pointer;
   user-select: none;
+  margin-bottom: 12px;
 }
 .arrow-chevron {
   font-size: 10px;
-  color: #9a95a2;
-  transition: transform 0.2s;
+  color: #7c7685;
+  transition: transform 0.2s ease;
 }
 .arrow-chevron.collapsed {
   transform: rotate(180deg);
 }
+
 .filter-options {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .filter-item {
-  font-size: 14px;
+  font-size: 13px;
   color: #5a5463;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
   font-weight: 500;
@@ -556,196 +466,136 @@ onMounted(() => {
   font-weight: 700;
 }
 
-/* Main Area Styles */
+/* Main Content Area */
 .main-area {
   display: flex;
   flex-direction: column;
 }
+.header-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
 .main-title {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   color: #1a1523;
-  margin: 0 0 24px 0;
+  margin: 0;
 }
+.results-count {
+  font-size: 13px;
+  color: #7c7685;
+}
+
 .empty-view {
-  background: white;
-  border: 1px solid rgba(229, 226, 232, 0.6);
-  border-radius: 12px;
-  padding: 80px 20px;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
+  margin-top: 60px;
 }
+
 .cases-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 20px;
 }
+
 .case-card {
   background: #ffffff;
   border: 1px solid rgba(229, 226, 232, 0.6);
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 18px;
   display: flex;
   gap: 16px;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.01);
-  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
   cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.02);
 }
 .case-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(99, 40, 189, 0.06);
-  border-color: rgba(99, 40, 189, 0.2);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(99, 40, 189, 0.1);
+  border-color: rgba(99, 40, 189, 0.3);
 }
 
-/* Case Card Left Block */
 .case-card-left {
   flex-shrink: 0;
 }
 .case-icon-bg {
-  width: 72px;
-  height: 72px;
+  width: 48px;
+  height: 48px;
   background-color: #f0e6ff;
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s ease;
-}
-.case-card:hover .case-icon-bg {
-  transform: scale(1.03);
 }
 .case-icon-svg {
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
+  width: 24px;
+  height: 24px;
 }
 
-/* Case Card Right Block */
 .case-card-right {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 .case-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
-.case-tag-badge {
+.tag-badge {
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 4px;
   font-weight: 600;
+  background-color: #f0e6ff;
+  color: #6328bd;
 }
-.scene-badge {
-  background-color: #e8f0fe;
-  color: #1a73e8;
-}
-.role-badge {
-  background-color: #fef0f0;
-  color: #f56c6c;
-}
+
 .case-card-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: #1a1523;
   margin: 0 0 6px 0;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.case-card-desc {
-  font-size: 12px;
-  color: #7c7685;
-  margin: 0 0 16px 0;
-  line-height: 1.6;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  flex-grow: 1;
-}
-.case-action-btn {
-  align-self: flex-start;
-  font-size: 12px;
-  color: #6328bd;
-  background-color: #ffffff;
-  border: 1px solid rgba(99, 40, 189, 0.4);
-  border-radius: 16px;
-  padding: 6px 16px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.2s ease;
-}
-.case-action-btn:hover {
-  background-color: #6328bd;
-  color: #ffffff;
-  border-color: #6328bd;
-}
-
-/* Responsive Overrides */
-@media (max-width: 1200px) {
-  .cases-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-@media (max-width: 960px) {
-  .browse-layout {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 24px 20px;
-  }
-}
-@media (max-width: 640px) {
-  .nav {
-    padding: 0 16px;
-  }
-  .nav-menu, .search-wrapper {
-    display: none;
-  }
-  .cases-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.user-profile-menu {
-  display: flex;
-  align-items: center;
-}
-.user-trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 20px;
-  transition: background-color 0.2s;
-}
-.user-trigger:hover {
-  background-color: #f3f0f9;
-}
-.user-avatar {
-  background-color: #f0e6ff;
-  border: 1px solid rgba(99, 40, 189, 0.1);
-}
-.user-nickname {
-  font-size: 14px;
-  font-weight: 600;
-  color: #4a4553;
-  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
 }
-.user-trigger.is-vip-user .user-nickname {
-  color: #8A5A00;
+.case-card-desc {
+  font-size: 13px;
+  color: #7c7685;
+  line-height: 1.5;
+  margin: 0 0 12px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  height: 38px;
+}
+
+.case-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.meta-item {
+  color: #7c7685;
+}
+.start-link {
   font-weight: 700;
+  color: #6328bd;
+}
+
+@media (max-width: 900px) {
+  .browse-layout {
+    grid-template-columns: 1fr;
+    padding: 20px 16px;
+  }
+  .sidebar {
+    display: none;
+  }
 }
 </style>

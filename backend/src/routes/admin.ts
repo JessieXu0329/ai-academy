@@ -320,4 +320,134 @@ router.put('/users/:id/role', requireAuth, requireAdmin, async (req: Authenticat
   }
 })
 
+// ─── AI Knowledge Base Admin Management Routes ────────────────
+
+// GET /api/admin/knowledge — list knowledge docs
+router.get('/knowledge', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const docs = await prisma.knowledgeDoc.findMany({
+      orderBy: { createdAt: 'desc' },
+    })
+    return res.status(200).json(docs)
+  } catch (err: any) {
+    console.error('Admin list knowledge docs error:', err)
+    return res.status(500).json({ error: '服务器内部错误' })
+  }
+})
+
+// POST /api/admin/knowledge — create knowledge doc
+router.post('/knowledge', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const { title, description, content, category, tags, status } = req.body
+
+  if (!title) {
+    return res.status(400).json({ error: '标题为必填项' })
+  }
+
+  try {
+    const doc = await prisma.knowledgeDoc.create({
+      data: {
+        title,
+        description: description || null,
+        content: content || null,
+        category: category || '通用',
+        tags: Array.isArray(tags) ? tags : [],
+        status: status || 'published',
+      },
+    })
+    return res.status(201).json(doc)
+  } catch (err: any) {
+    console.error('Admin create knowledge doc error:', err)
+    return res.status(500).json({ error: '服务器内部错误' })
+  }
+})
+
+// PUT /api/admin/knowledge/:id — update knowledge doc
+router.put('/knowledge/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const { title, description, content, category, tags, status } = req.body
+
+  try {
+    const data: any = {}
+    if (title !== undefined) data.title = title
+    if (description !== undefined) data.description = description
+    if (content !== undefined) data.content = content
+    if (category !== undefined) data.category = category
+    if (tags !== undefined) data.tags = Array.isArray(tags) ? tags : []
+    if (status !== undefined) data.status = status
+
+    const doc = await prisma.knowledgeDoc.update({
+      where: { id: req.params.id },
+      data,
+    })
+    return res.status(200).json(doc)
+  } catch (err: any) {
+    if (err.code === 'P2025') return res.status(404).json({ error: '文档不存在' })
+    console.error('Admin update knowledge doc error:', err)
+    return res.status(500).json({ error: '服务器内部错误' })
+  }
+})
+
+// DELETE /api/admin/knowledge/:id — delete knowledge doc
+router.delete('/knowledge/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    await prisma.knowledgeDoc.delete({ where: { id: req.params.id } })
+    return res.status(200).json({ success: true })
+  } catch (err: any) {
+    if (err.code === 'P2025') return res.status(404).json({ error: '文档不存在' })
+    console.error('Admin delete knowledge doc error:', err)
+    return res.status(500).json({ error: '服务器内部错误' })
+  }
+})
+
+// ─── Live & Workshop Settings Persistence ─────────────────────
+import fs from 'fs'
+import path from 'path'
+
+const liveSettingsFilePath = path.resolve(__dirname, '../../uploads/live_settings.json')
+
+const defaultLiveSettings = {
+  title: '',
+  speaker: '',
+  status: 'upcoming',
+  startTime: '',
+  joinUrl: '',
+  description: '',
+  liveImages: [],
+  workshopTitle: '',
+  workshopTime: '',
+  workshopLocation: '',
+  workshopDescription: '',
+  workshopImages: [],
+  heroVideoUrl: '',
+}
+
+
+
+router.get('/live-settings', async (_req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (fs.existsSync(liveSettingsFilePath)) {
+      const data = fs.readFileSync(liveSettingsFilePath, 'utf-8')
+      return res.status(200).json(JSON.parse(data))
+    }
+    return res.status(200).json(defaultLiveSettings)
+  } catch (err) {
+    return res.status(200).json(defaultLiveSettings)
+  }
+})
+
+router.post('/live-settings', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const settings = req.body
+    const dir = path.dirname(liveSettingsFilePath)
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true })
+    }
+    fs.writeFileSync(liveSettingsFilePath, JSON.stringify(settings, null, 2), 'utf-8')
+    return res.status(200).json({ success: true, settings })
+  } catch (err: any) {
+    console.error('Save live settings error:', err)
+    return res.status(500).json({ error: '保存设置失败' })
+  }
+})
+
 export default router
+

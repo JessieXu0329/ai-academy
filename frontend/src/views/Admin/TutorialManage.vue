@@ -48,8 +48,8 @@ const roleFilter = ref('全部')
 const currentPage = ref(1)
 const pageSize = 7
 
-const sceneCategories = ['办公应用', '创意设计', '影音制作', '数据分析', '客服与支持']
-const roleCategories = ['市场营销', '产品经理', '程序员', 'HR & 行政', '内容运营']
+const roleCategories = ['市场营销', '产品经理', '程序员', 'HR & 行政', '内容运营', '其它']
+const sceneCategories = ['办公应用', '创意设计', '影音制作', '数据分析', '客服与支持', '其它']
 
 // ─── Computed mappings ─────────────────────────────────────────
 const tagMap = computed(() => {
@@ -254,6 +254,37 @@ function onFileSelect(event: Event, handler: (file: File) => void) {
   target.value = ''
 }
 
+const mdFileInput = ref<HTMLInputElement | null>(null)
+
+function handleMdFileUpload(event: Event) {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    const text = e.target?.result as string
+    if (!text) return
+
+    const titleMatch = text.match(/^#\s+(.+)$/m)
+    const extractedTitle = titleMatch ? titleMatch[1].trim() : file.name.replace(/\.md$/i, '')
+
+    const paragraphs = text.split(/\n\s*\n/).filter((p) => !p.trim().startsWith('#'))
+    const extractedDesc =
+      paragraphs.length > 0 ? paragraphs[0].replace(/[\#\*\_`]/g, '').trim().slice(0, 150) : ''
+
+    openCreate()
+    form.value.title = extractedTitle
+    form.value.content = text
+    if (extractedDesc) {
+      form.value.description = extractedDesc
+    }
+    message.success(`已成功解析 Markdown 文档: ${file.name}`)
+  }
+  reader.readAsText(file)
+  target.value = ''
+}
+
 // ─── CSV Export Function ───────────────────────────────────────
 function handleExport() {
   const headers = ['案例名称', '场景类别', '岗位适配', '发布日期', '状态']
@@ -318,14 +349,25 @@ onMounted(() => {
     <!-- Panel Header -->
     <div class="panel-header">
       <div class="header-left">
-        <h2>AI 案例管理</h2>
+        <h2>AI 教程管理</h2>
       </div>
-      <div class="header-right">
+      <div class="header-right" style="display: flex; gap: 12px;">
+        <input
+          ref="mdFileInput"
+          type="file"
+          accept=".md,.markdown,.txt"
+          style="display: none"
+          @change="handleMdFileUpload"
+        />
+        <n-button type="info" secondary size="large" @click="mdFileInput?.click()">
+          <template #icon>📄</template>
+          导入 .md 文件
+        </n-button>
         <n-button type="primary" size="large" @click="openCreate" class="new-case-btn">
           <template #icon>
             <span class="plus-icon">⊕</span>
           </template>
-          新建案例
+          新建教程
         </n-button>
       </div>
     </div>

@@ -2,10 +2,21 @@ import axios from 'axios'
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL ?? ''
 
+export function formatImageUrl(url: string | null | undefined): string {
+  if (!url) return ''
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url
+  }
+  const host = BASE_URL || (typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:3000` : 'http://localhost:3000')
+  const path = url.startsWith('/') ? url : `/${url}`
+  return `${host}${path}`
+}
+
 export const backendApi = axios.create({
   baseURL: BASE_URL,
   timeout: 15_000,
 })
+
 
 // Auto-attach JWT token
 backendApi.interceptors.request.use((config) => {
@@ -103,7 +114,6 @@ export const adminApi = {
   listUsers: () => backendApi.get('/api/admin/users'),
   updateUserRole: (id: string, role: string) => backendApi.put(`/api/admin/users/${id}/role`, { role }),
 
-  // Upload
   uploadImage: (file: File, onProgress?: (pct: number) => void) => {
     const fd = new FormData()
     fd.append('image', file)
@@ -112,6 +122,13 @@ export const adminApi = {
       onUploadProgress: (e) => {
         if (onProgress && e.total) onProgress(Math.round((e.loaded * 100) / e.total))
       },
+    })
+  },
+  uploadImages: (files: File[]) => {
+    const fd = new FormData()
+    files.forEach((f) => fd.append('images', f))
+    return backendApi.post('/api/upload/images', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     })
   },
   uploadVideo: (file: File, onProgress?: (pct: number) => void) => {
@@ -125,10 +142,20 @@ export const adminApi = {
     })
   },
 
+  // Live Settings
+  getLiveSettings: () => backendApi.get('/api/admin/live-settings'),
+  updateLiveSettings: (data: any) => backendApi.post('/api/admin/live-settings', data),
+
   // Demands & feedback
   listDemands: () => backendApi.get('/api/admin/demands'),
   listFeedback: () => backendApi.get('/api/admin/feedback'),
 }
+
+// ─── Live Settings API (Public) ────────────────────────────────
+export const liveApi = {
+  getSettings: () => backendApi.get('/api/live-settings'),
+}
+
 
 // ─── Tutorials API ─────────────────────────────────────────────
 

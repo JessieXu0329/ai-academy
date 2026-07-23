@@ -15,6 +15,7 @@ import demandRoutes from './routes/demand';
 import paymentRoutes from './routes/payment';
 import adminRoutes from './routes/admin';
 import uploadRoutes from './routes/upload';
+import knowledgeRoutes from './routes/knowledge';
 import prisma from './services/prisma';
 import { handleTrackEvent } from './middleware/tracking';
 
@@ -47,6 +48,38 @@ app.get('/api/tags', async (req, res) => {
   }
 })
 
+app.get('/api/live-settings', (_req, res) => {
+  const fs = require('fs')
+  const liveSettingsFilePath = path.resolve(__dirname, '../uploads/live_settings.json')
+  const defaultLiveSettings = {
+    title: '',
+    speaker: '',
+    status: 'upcoming',
+    startTime: '',
+    joinUrl: '',
+    description: '',
+    liveImages: [],
+    workshopTitle: '',
+    workshopTime: '',
+    workshopLocation: '',
+    workshopDescription: '',
+    workshopImages: [],
+    heroVideoUrl: '',
+  }
+
+
+  try {
+    if (fs.existsSync(liveSettingsFilePath)) {
+      const data = fs.readFileSync(liveSettingsFilePath, 'utf-8')
+      return res.status(200).json(JSON.parse(data))
+    }
+    return res.status(200).json(defaultLiveSettings)
+  } catch (err) {
+    return res.status(200).json(defaultLiveSettings)
+  }
+})
+
+
 // Routes registry
 app.use('/api/auth', authRoutes);
 app.use('/api/tutorials', tutorialRoutes);
@@ -56,6 +89,7 @@ app.use('/api/demand', demandRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/knowledge', knowledgeRoutes);
 
 // Telemetry/Tracking endpoint
 app.post('/api/tracking', handleTrackEvent);

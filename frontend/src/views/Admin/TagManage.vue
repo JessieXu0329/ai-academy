@@ -22,11 +22,22 @@ const modalLoading = ref(false)
 const uploadLoading = ref(false)
 
 const CATEGORY_OPTIONS = [
-  { label: '对话AI', value: '对话AI' },
-  { label: '图像生成', value: '图像生成' },
-  { label: '视频制作', value: '视频制作' },
-  { label: '写作助手', value: '写作助手' },
-  { label: '数据分析', value: '数据分析' },
+  { label: '对话助手', value: '对话助手' },
+  { label: 'AI搜索', value: 'AI搜索' },
+  { label: '智能体', value: '智能体' },
+  { label: 'AI知识库', value: 'AI知识库' },
+  { label: 'AI视频', value: 'AI视频' },
+  { label: '视频剪辑', value: '视频剪辑' },
+  { label: 'AI音乐', value: 'AI音乐' },
+  { label: 'AI生图', value: 'AI生图' },
+  { label: 'AI设计', value: 'AI设计' },
+  { label: 'AI编程', value: 'AI编程' },
+  { label: 'AI做PPT', value: 'AI做PPT' },
+  { label: 'AI数据分析', value: 'AI数据分析' },
+  { label: 'AI教辅', value: 'AI教辅' },
+  { label: 'AI健康', value: 'AI健康' },
+  { label: 'AI数字人', value: 'AI数字人' },
+  { label: 'Claw', value: 'Claw' },
   { label: '海外', value: '海外' },
   { label: '其它', value: '其它' },
 ]

@@ -10,9 +10,8 @@ const defaultAvatarUrl = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/
 
 const activeTab = computed(() => {
   const path = route.path
-  const type = route.query.type
   if (path === '/') return 'home'
-  if (path === '/browse' && type === 'role') return 'role'
+  if (path.startsWith('/knowledge')) return 'knowledge'
   if (path === '/browse') return 'scene'
   if (path === '/tools') return 'tools'
   if (path === '/coach') return 'coach'
@@ -93,10 +92,10 @@ function handleLogoutConfirm() {
         </div>
         <div class="nav-menu">
           <n-button text class="nav-tab" :class="{ active: activeTab === 'home' }" @click="router.push('/')">首页</n-button>
-          <n-button text class="nav-tab" :class="{ active: activeTab === 'scene' }" @click="router.push('/browse?type=scene')">AI 案例库</n-button>
+          <n-button text class="nav-tab" :class="{ active: activeTab === 'scene' }" @click="router.push('/browse?type=scene')">AI 教程库</n-button>
           <n-button text class="nav-tab" :class="{ active: activeTab === 'tools' }" @click="router.push('/tools')">AI 工具库</n-button>
           <n-button text class="nav-tab" :class="{ active: activeTab === 'coach' }" @click="router.push('/coach')">AI 教练场</n-button>
-          <n-button text class="nav-tab" :class="{ active: activeTab === 'role' }" @click="router.push('/browse?type=role')">AI 知识库</n-button>
+          <n-button text class="nav-tab" :class="{ active: activeTab === 'knowledge' }" @click="router.push('/knowledge')">AI 知识库</n-button>
         </div>
       </div>
 

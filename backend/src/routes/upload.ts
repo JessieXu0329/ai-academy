@@ -42,6 +42,19 @@ const videoUpload = multer({
   },
 }).single('video')
 
+// ─── Multiple images upload (max 10MB per file, max 10 files) ─────────
+const imagesUpload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true)
+    } else {
+      cb(new Error('仅支持图片文件'))
+    }
+  },
+}).array('images', 10)
+
 // ─── Shared handler ──────────────────────────────────────────
 function handleUpload(uploadFn: RequestHandler) {
   return (req: AuthenticatedRequest, res: Response) => {
@@ -61,9 +74,30 @@ function handleUpload(uploadFn: RequestHandler) {
   }
 }
 
+function handleMultipleUpload(uploadFn: RequestHandler) {
+  return (req: AuthenticatedRequest, res: Response) => {
+    uploadFn(req, res, (err: any) => {
+      if (err) {
+        if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ error: '单个图片大小超出限制' })
+        }
+        return res.status(400).json({ error: err.message || '上传失败' })
+      }
+      const files = (req as any).files as Express.Multer.File[]
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: '未选择图片文件' })
+      }
+      const urls = files.map((file) => `/uploads/${file.filename}`)
+      return res.status(200).json({ urls })
+    })
+  }
+}
+
 // ─── Routes ──────────────────────────────────────────────────
 router.post('/image', requireAuth, requireAdmin, handleUpload(imageUpload))
+router.post('/images', requireAuth, requireAdmin, handleMultipleUpload(imagesUpload))
 router.post('/video', requireAuth, requireAdmin, handleUpload(videoUpload))
 router.post('/avatar', requireAuth, handleUpload(imageUpload))
 
 export default router
+

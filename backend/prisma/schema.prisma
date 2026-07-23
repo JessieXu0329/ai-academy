@@ -198,3 +198,18 @@ model DailyFreeView {
   @@unique([userId, date])
   @@map("daily_free_views")
 }
+
+model KnowledgeDoc {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  content     String?
+  category    String   @default("通用")
+  tags        String[]
+  viewCount   Int      @default(0) @map("view_count")
+  status      String   @default("published")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("knowledge_docs")
+}

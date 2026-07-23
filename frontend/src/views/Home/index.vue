@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { backendApi } from '../../api/backend'
+import { backendApi, liveApi, formatImageUrl } from '../../api/backend'
+
 
 type TagType = 'scene' | 'tool' | 'role'
 
@@ -13,16 +14,6 @@ interface Tag {
   url: string | null
 }
 
-/*
-const defaultToolCatalog: Tag[] = toolCatalog.map((tool, index) => ({
-  id: tool.id,
-  name: tool.name,
-  type: 'tool',
-  sort_order: index + 1,
-  url: tool.url,
-}))
-*/
-
 const router = useRouter()
 
 const prompt = ref('')
@@ -30,25 +21,62 @@ const tags = ref<Tag[]>([])
 const loading = ref(true)
 const loadError = ref('')
 
-/*
-const sceneTags = computed(() => tags.value.filter((tag) => tag.type === 'scene'))
-const toolTags = computed(() => {
-  const databaseTools = tags.value.filter((tag) => tag.type === 'tool')
-  const databaseByName = new Map(databaseTools.map((tag) => [tag.name.toLowerCase(), tag]))
-  const catalog = defaultToolCatalog.map((tag) => databaseByName.get(tag.name.toLowerCase()) ?? tag)
-  const catalogNames = new Set(catalog.map((tag) => tag.name.toLowerCase()))
-  return [...catalog, ...databaseTools.filter((tag) => !catalogNames.has(tag.name.toLowerCase()))]
+// Live Stream & Offline Workshop Settings
+const liveSettings = ref({
+  title: '',
+  speaker: '',
+  status: 'upcoming',
+  startTime: '',
+  joinUrl: '',
+  description: '',
+  liveImages: [],
+  workshopTitle: '线下 AI 实践工作坊',
+  workshopTime: '时间待定',
+  workshopLocation: '地点待定',
+  workshopDescription: '暂无活动详情，请在后台配置线下活动与宣传海报长图。',
+  workshopImages: [],
+  heroVideoUrl: ''
 })
-const roleTags = computed(() => tags.value.filter((tag) => tag.type === 'role'))
 
-function browseByTag(tag: Tag) {
-  router.push({ path: '/browse', query: { type: tag.type, tag: tag.name } })
+
+
+const showOfflineModal = ref(false)
+const showLightboxModal = ref(false)
+const lightboxImgUrl = ref('')
+
+async function fetchLiveSettings() {
+  try {
+    const res = await liveApi.getSettings()
+    if (res.data) {
+      liveSettings.value = {
+        ...liveSettings.value,
+        ...res.data,
+        workshopImages: Array.isArray(res.data.workshopImages) && res.data.workshopImages.length > 0
+          ? res.data.workshopImages
+          : liveSettings.value.workshopImages
+      }
+    }
+  } catch (err) {
+    const saved = localStorage.getItem('admin_live_settings')
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved)
+        liveSettings.value = { ...liveSettings.value, ...parsed }
+      } catch (e) {}
+    }
+  }
 }
 
-function openTool(tag: Tag) {
-  if (tag.url) window.open(tag.url, '_blank', 'noopener,noreferrer')
+function openOfflineModal() {
+  showOfflineModal.value = true
 }
-*/
+
+function openLightbox(url: string) {
+  lightboxImgUrl.value = formatImageUrl(url)
+  showLightboxModal.value = true
+}
+
+
 
 function goToBrowse(categoryName: string) {
   router.push({ path: '/browse', query: { tag: categoryName } })
@@ -68,8 +96,6 @@ async function fetchTags() {
 
   loading.value = false
 }
-
-
 
 function handleInitialKeydown(event: KeyboardEvent) {
   if (event.key !== 'Enter' || event.ctrlKey) return
@@ -98,7 +124,9 @@ const scenarioCards = [
 
 onMounted(() => {
   fetchTags()
+  fetchLiveSettings()
 })
+
 </script>
 
 <template>
@@ -126,8 +154,19 @@ onMounted(() => {
             </div>
           </div>
           <div class="hero-image-wrapper">
-            <img src="../../images/hero_illustration.png" alt="AI 学习" class="hero-3d-img" />
+            <video
+              v-if="liveSettings.heroVideoUrl"
+              :src="formatImageUrl(liveSettings.heroVideoUrl)"
+              controls
+              autoplay
+              loop
+              muted
+              playsinline
+              class="hero-video-player"
+            ></video>
+            <img v-else src="../../images/hero_illustration.png" alt="AI 学习" class="hero-3d-img" />
           </div>
+
         </div>
       </section>
 
@@ -172,9 +211,9 @@ onMounted(() => {
                   </div>
                 </div>
                 <div class="card-time">
-                  <img src="../../images/bell-svgrepo-com.svg" class="desc-icon-svg" /> 近期活动：AI 办公套件工作坊
+                  <img src="../../images/bell-svgrepo-com.svg" class="desc-icon-svg" /> 近期活动：{{ liveSettings.workshopTitle }}
                 </div>
-                <n-button type="primary" round class="action-btn green-btn" @click="goToBrowse('办公')">查阅活动预约</n-button>
+                <n-button type="primary" round class="action-btn green-btn" @click="openOfflineModal">查阅活动与预约</n-button>
               </div>
               <div class="card-right">
                 <img src="../../images/offline_illustration.png" alt="线下活动" class="card-3d-img" />
@@ -211,9 +250,65 @@ onMounted(() => {
           </div>
         </section>
       </main>
+
+      <!-- Offline Workshop Details & Multi-Image Gallery Modal -->
+      <n-modal
+        v-model:show="showOfflineModal"
+        preset="card"
+        style="width: min(90vw, 640px); border-radius: 20px;"
+        :title="liveSettings.workshopTitle || '线下活动预约详情'"
+      >
+        <div class="modal-workshop-body">
+          <!-- Workshop Info Badges -->
+          <div class="workshop-meta-row" v-if="liveSettings.workshopTime || liveSettings.workshopLocation">
+            <div class="meta-item" v-if="liveSettings.workshopTime">
+              <span class="meta-icon">⏰</span>
+              <div>
+                <span class="meta-label">举办时间</span>
+                <span class="meta-val">{{ liveSettings.workshopTime }}</span>
+              </div>
+            </div>
+            <div class="meta-item" v-if="liveSettings.workshopLocation">
+              <span class="meta-icon">📍</span>
+              <div>
+                <span class="meta-label">活动地点</span>
+                <span class="meta-val">{{ liveSettings.workshopLocation }}</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="workshop-desc-text" v-if="liveSettings.workshopDescription">{{ liveSettings.workshopDescription }}</p>
+
+          <!-- Workshop Multi-Images Gallery Section (Supports Vertical Long Posters) -->
+          <div class="workshop-gallery-box">
+            <h4 class="gallery-title">📜 活动宣传海报与详细图解（支持大图预览，扫描海报二维码报名）</h4>
+            <div v-if="liveSettings.workshopImages && liveSettings.workshopImages.length > 0" class="workshop-poster-flow">
+              <div
+                v-for="(img, idx) in liveSettings.workshopImages"
+                :key="idx"
+                class="workshop-poster-card"
+                @click="openLightbox(img)"
+              >
+                <img :src="formatImageUrl(img)" :alt="`线下活动宣传长图 ${idx + 1}`" class="workshop-poster-img" loading="lazy" />
+                <div class="workshop-poster-hover">🔍 点击放大查看</div>
+              </div>
+            </div>
+            <div v-else class="empty-images-placeholder">暂无宣传长图海报</div>
+          </div>
+        </div>
+      </n-modal>
+
+      <!-- Lightbox Image Modal (Scaled for comfortable preview) -->
+      <n-modal v-model:show="showLightboxModal" preset="card" style="width: min(85vw, 560px); background: #161322;" title="海报详情大图查看">
+        <div style="display: flex; justify-content: center; align-items: center; padding: 10px 0;">
+          <img :src="lightboxImgUrl" alt="活动风采" style="max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,0.5);" />
+        </div>
+      </n-modal>
+
     </div>
   </n-layout>
 </template>
+
 
 <style scoped>
 :global(*) { box-sizing: border-box; }
@@ -389,10 +484,11 @@ onMounted(() => {
   margin: 0 auto;
   padding: 0 40px;
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: 40px;
+  gap: 48px;
 }
+
 .hero-info {
   display: flex;
   flex-direction: column;
@@ -496,12 +592,27 @@ onMounted(() => {
   position: relative;
 }
 .hero-3d-img {
-  max-width: 100%;
+  max-width: 520px;
+  width: 100%;
   height: auto;
-  max-height: 380px;
-  filter: drop-shadow(0 20px 30px rgba(99, 40, 189, 0.12));
   animation: float 6s ease-in-out infinite;
 }
+.hero-video-player {
+  max-width: 580px;
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(99, 40, 189, 0.2);
+  border: 2px solid rgba(99, 40, 189, 0.15);
+  background: #000;
+  display: block;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.hero-video-player:hover {
+  transform: scale(1.02);
+  box-shadow: 0 20px 48px rgba(99, 40, 189, 0.28);
+}
+
 @keyframes float {
   0% { transform: translateY(0px); }
   50% { transform: translateY(-10px); }
@@ -1211,6 +1322,173 @@ onMounted(() => {
   .chat-input-bar { padding: 12px 14px 14px; }
   .chat-input-inner { gap: 8px; }
   .chat-send-btn { min-width: 64px; }
+}
+
+/* Workshop Modal Styles */
+.modal-workshop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 4px 0;
+}
+
+.workshop-meta-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #f7f4fc;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.meta-icon {
+  font-size: 24px;
+}
+
+.meta-label {
+  display: block;
+  font-size: 12px;
+  color: #787085;
+}
+
+.meta-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2b2535;
+}
+
+.workshop-desc-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4a4455;
+  margin: 0;
+}
+
+.workshop-gallery-box {
+  background: #faf8fd;
+  border: 1px solid #e9e3f3;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.gallery-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2b2535;
+  margin: 0 0 12px 0;
+}
+
+.workshop-poster-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.workshop-poster-card {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid #dfd7eb;
+  background: #111018;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.workshop-poster-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.workshop-poster-hover {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(99, 40, 189, 0.85);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 16px;
+  backdrop-filter: blur(4px);
+  opacity: 0.85;
+  transition: opacity 0.2s ease;
+}
+
+.workshop-poster-card:hover .workshop-poster-hover {
+  opacity: 1;
+}
+
+
+.empty-images-placeholder {
+  font-size: 13px;
+  color: #9c94a6;
+  text-align: center;
+  padding: 16px;
+}
+
+.booking-form-box {
+  border-top: 1px solid #eae5f2;
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #2b2535;
+  margin: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 600px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #554e60;
+}
+
+.form-action-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.modal-submit-btn {
+  padding-left: 32px;
+  padding-right: 32px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #00bfa5 0%, #00897b 100%);
+  border: none;
 }
 
 .user-profile-menu {

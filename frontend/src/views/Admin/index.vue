@@ -5,6 +5,7 @@ import { authApi } from '../../api/backend'
 
 import Overview from './Overview.vue'
 import TutorialManage from './TutorialManage.vue'
+import KnowledgeManage from './KnowledgeManage.vue'
 import TagManage from './TagManage.vue'
 import LiveManage from './LiveManage.vue'
 import UserManage from './UserManage.vue'
@@ -21,7 +22,7 @@ const loginLoading = ref(false)
 const loginError = ref('')
 
 // ─── Dashboard tabs ──────────────────────────────────────────
-const activeTab = ref<'overview' | 'tutorials' | 'tags' | 'live' | 'users' | 'settings'>('overview')
+const activeTab = ref<'overview' | 'tutorials' | 'tags' | 'live' | 'knowledge' | 'users' | 'settings'>('overview')
 
 // ─── Login ───────────────────────────────────────────────────
 async function handleLogin() {
@@ -120,7 +121,7 @@ onMounted(async () => {
             <span>数据大盘</span>
           </div>
 
-          <!-- 2. AI案例管理 -->
+          <!-- 2. AI教程管理 -->
           <div 
             class="menu-item" 
             :class="{ active: activeTab === 'tutorials' }"
@@ -131,7 +132,7 @@ onMounted(async () => {
               <path d="M20 15v6H6a2 2 0 0 1-2-2"/>
               <path d="M20 3v12c0 1.1-.9 2-2 2H6a2 2 0 0 1-2-2V3c0-1.1.9-2 2-2h12a2 2 0 0 1 2 2z"/>
             </svg>
-            <span>AI案例管理</span>
+            <span>AI教程管理</span>
           </div>
 
           <!-- 3. AI工具管理 -->
@@ -161,7 +162,19 @@ onMounted(async () => {
             <span>活动与直播管理</span>
           </div>
 
-          <!-- 5. 用户与权限管理 -->
+          <!-- 5. AI知识库管理 -->
+          <div 
+            class="menu-item" 
+            :class="{ active: activeTab === 'knowledge' }"
+            @click="activeTab = 'knowledge'"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            <span>AI知识库管理</span>
+          </div>
+
+          <!-- 6. 用户与权限管理 -->
           <div 
             class="menu-item" 
             :class="{ active: activeTab === 'users' }"
@@ -223,7 +236,7 @@ onMounted(async () => {
               <!-- 数据大盘 -->
               <Overview v-if="activeTab === 'overview'" />
 
-              <!-- AI案例管理 -->
+              <!-- AI教程管理 -->
               <TutorialManage v-else-if="activeTab === 'tutorials'" />
 
               <!-- AI工具管理 -->
@@ -231,6 +244,9 @@ onMounted(async () => {
 
               <!-- 活动与直播管理 -->
               <LiveManage v-else-if="activeTab === 'live'" />
+
+              <!-- AI知识库管理 -->
+              <KnowledgeManage v-else-if="activeTab === 'knowledge'" />
 
               <!-- 用户与权限管理 -->
               <UserManage v-else-if="activeTab === 'users'" />
