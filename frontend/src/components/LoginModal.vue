@@ -182,11 +182,11 @@ function handleClose() {
 .login-modal-card {
   position: relative;
   width: 360px;
-  background: #f5f2fa;
-  border: 1px solid rgba(99, 40, 189, 0.15);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 16px;
   padding: 32px 24px 24px 24px;
-  box-shadow: 0 12px 36px rgba(99, 40, 189, 0.15);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   box-sizing: border-box;
 }
 
@@ -196,7 +196,7 @@ function handleClose() {
   right: 16px;
   background: none;
   border: none;
-  color: #9e94a8;
+  color: var(--tech-text-muted);
   cursor: pointer;
   padding: 4px;
   display: flex;
@@ -206,13 +206,13 @@ function handleClose() {
 }
 
 .close-btn:hover {
-  color: #6328bd;
+  color: var(--tech-primary-light);
 }
 
 .login-modal-title {
   font-size: 24px;
   font-weight: 800;
-  color: #6328bd;
+  color: var(--tech-text-primary);
   margin-bottom: 24px;
   text-align: left;
 }
@@ -230,8 +230,8 @@ function handleClose() {
 .phone-input-group {
   display: flex;
   align-items: center;
-  background: #fff;
-  border: 1px solid #dcd8e6;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.22);
   border-radius: 8px;
   height: 44px;
   box-sizing: border-box;
@@ -240,7 +240,8 @@ function handleClose() {
 }
 
 .phone-input-group:focus-within {
-  border-color: #6328bd;
+  border-color: var(--tech-primary-light);
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.15);
 }
 
 .country-prefix {
@@ -249,8 +250,8 @@ function handleClose() {
   gap: 4px;
   padding: 0 12px;
   height: 100%;
-  background: #f8f6fb;
-  border-right: 1px solid #e1dceb;
+  background: rgba(25, 48, 79, 0.92);
+  border-right: 1px solid rgba(126, 174, 219, 0.18);
   user-select: none;
 }
 
@@ -261,12 +262,12 @@ function handleClose() {
 .prefix-text {
   font-size: 14px;
   font-weight: 600;
-  color: #4a4553;
+  color: var(--tech-text-primary);
 }
 
 .arrow-down {
   font-size: 8px;
-  color: #9c97a6;
+  color: var(--tech-text-muted);
 }
 
 .phone-text-input {
@@ -276,12 +277,12 @@ function handleClose() {
   padding: 0 12px;
   height: 100%;
   font-size: 14px;
-  color: #252230;
+  color: var(--tech-text-primary);
   background: transparent;
 }
 
 .phone-text-input:disabled {
-  color: #8c8594;
+  color: var(--tech-text-muted);
 }
 
 /* Verification Code Block */
@@ -294,27 +295,28 @@ function handleClose() {
 .code-text-input {
   flex: 1;
   height: 44px;
-  border: 1px solid #dcd8e6;
+  border: 1px solid rgba(126, 174, 219, 0.22);
   border-radius: 8px;
-  background: #fff;
+  background: var(--tech-surface);
   padding: 0 12px;
   outline: none;
   font-size: 14px;
-  color: #252230;
+  color: var(--tech-text-primary);
   box-sizing: border-box;
   transition: border-color 0.2s;
 }
 
 .code-text-input:focus {
-  border-color: #6328bd;
+  border-color: var(--tech-primary-light);
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.15);
 }
 
 .send-code-btn {
   height: 44px;
   border-radius: 8px;
-  background: #eae3f5;
-  border: 1px solid #e1dbe9;
-  color: #6328bd;
+  background: rgba(37, 99, 235, 0.06);
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  color: var(--tech-primary-light);
   font-weight: 600;
   font-size: 13px;
   padding: 0 16px;
@@ -324,8 +326,8 @@ function handleClose() {
 }
 
 .send-code-btn:hover:not(:disabled) {
-  background: #dfd5f0;
-  border-color: #d3c5e6;
+  background: rgba(37, 99, 235, 0.12);
+  border-color: var(--tech-primary-light);
 }
 
 .send-code-btn:disabled {
@@ -339,18 +341,19 @@ function handleClose() {
   height: 44px;
   width: 100%;
   border-radius: 8px;
-  background: #6328bd;
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
   color: white;
   border: none;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s;
-  box-shadow: 0 4px 12px rgba(99, 40, 189, 0.2);
+  transition: all 0.2s;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
 }
 
 .submit-login-btn:hover:not(:disabled) {
-  background: #52209e;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
 }
 
 .submit-login-btn:disabled {
@@ -361,8 +364,8 @@ function handleClose() {
 /* Dev mode tip */
 .dev-code-tip {
   margin-top: 12px;
-  background: #e3f2fd;
-  color: #0d47a1;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
   padding: 8px 12px;
   border-radius: 6px;
   font-size: 12px;
@@ -374,7 +377,7 @@ function handleClose() {
   margin-top: 32px;
   text-align: center;
   font-size: 11px;
-  color: #9a92a5;
+  color: var(--tech-text-muted);
   line-height: 1.6;
 }
 
@@ -383,7 +386,7 @@ function handleClose() {
 }
 
 .policy-link {
-  color: #6328bd;
+  color: var(--tech-primary-light);
   text-decoration: none;
   margin: 0 2px;
 }

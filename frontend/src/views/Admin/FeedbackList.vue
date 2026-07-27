@@ -34,3 +34,12 @@ onMounted(async () => {
     <n-empty v-else description="暂无反馈记录" />
   </n-card>
 </template>
+
+<style scoped>
+:deep(.n-card) {
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+}
+</style>

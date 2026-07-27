@@ -364,11 +364,11 @@ onMounted(() => {
 
 <style scoped>
 :global(*) { box-sizing: border-box; }
-:global(body) { margin: 0; font-family: Lato, "Microsoft YaHei", sans-serif; color: #252230; background: #f8f7fb; }
+:global(body) { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif; color: var(--tech-text-primary); background: var(--tech-bg-light); }
 
 .browse-page {
   min-height: 100vh;
-  background-color: #f8f7fb;
+  background-color: var(--tech-bg-light);
 }
 
 .browse-layout {
@@ -401,26 +401,27 @@ onMounted(() => {
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 700;
-  color: #5a5463;
+  color: var(--tech-text-muted);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
 }
 .standalone-all-btn:hover {
-  background-color: #f0e6ff;
-  color: #6328bd;
+  background-color: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
 }
 .standalone-all-btn.active {
-  background-color: #6328bd;
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
   color: #ffffff;
 }
 
 .filter-group {
-  background: #ffffff;
-  border: 1px solid rgba(229, 226, 232, 0.6);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 12px;
   padding: 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 .filter-header {
   display: flex;
@@ -428,14 +429,14 @@ onMounted(() => {
   justify-content: space-between;
   font-size: 14px;
   font-weight: 700;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   cursor: pointer;
   user-select: none;
   margin-bottom: 12px;
 }
 .arrow-chevron {
   font-size: 10px;
-  color: #7c7685;
+  color: var(--tech-text-muted);
   transition: transform 0.2s ease;
 }
 .arrow-chevron.collapsed {
@@ -449,7 +450,7 @@ onMounted(() => {
 }
 .filter-item {
   font-size: 13px;
-  color: #5a5463;
+  color: var(--tech-text-muted);
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
@@ -457,12 +458,12 @@ onMounted(() => {
   font-weight: 500;
 }
 .filter-item:hover {
-  background-color: #f3f0f9;
-  color: #6328bd;
+  background-color: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
 }
 .filter-item.active {
-  background-color: #f0e6ff;
-  color: #6328bd;
+  background-color: rgba(37, 99, 235, 0.1);
+  color: var(--tech-primary-light);
   font-weight: 700;
 }
 
@@ -480,12 +481,12 @@ onMounted(() => {
 .main-title {
   font-size: 24px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0;
 }
 .results-count {
   font-size: 13px;
-  color: #7c7685;
+  color: var(--tech-text-muted);
 }
 
 .empty-view {
@@ -499,20 +500,20 @@ onMounted(() => {
 }
 
 .case-card {
-  background: #ffffff;
-  border: 1px solid rgba(229, 226, 232, 0.6);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 12px;
   padding: 18px;
   display: flex;
   gap: 16px;
   cursor: pointer;
   transition: all 0.25s ease;
-  box-shadow: 0 4px 16px rgba(36, 24, 48, 0.02);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 .case-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(99, 40, 189, 0.1);
-  border-color: rgba(99, 40, 189, 0.3);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.3);
 }
 
 .case-card-left {
@@ -521,15 +522,17 @@ onMounted(() => {
 .case-icon-bg {
   width: 48px;
   height: 48px;
-  background-color: #f0e6ff;
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2);
 }
 .case-icon-svg {
   width: 24px;
   height: 24px;
+  filter: brightness(0) invert(1) !important;
 }
 
 .case-card-right {
@@ -549,14 +552,14 @@ onMounted(() => {
   padding: 2px 8px;
   border-radius: 4px;
   font-weight: 600;
-  background-color: #f0e6ff;
-  color: #6328bd;
+  background-color: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
 }
 
 .case-card-title {
   font-size: 16px;
   font-weight: 700;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0 0 6px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -564,7 +567,7 @@ onMounted(() => {
 }
 .case-card-desc {
   font-size: 13px;
-  color: #7c7685;
+  color: var(--tech-text-muted);
   line-height: 1.5;
   margin: 0 0 12px 0;
   display: -webkit-box;
@@ -582,11 +585,11 @@ onMounted(() => {
   font-size: 12px;
 }
 .meta-item {
-  color: #7c7685;
+  color: var(--tech-text-muted);
 }
 .start-link {
   font-weight: 700;
-  color: #6328bd;
+  color: var(--tech-primary-light);
 }
 
 @media (max-width: 900px) {

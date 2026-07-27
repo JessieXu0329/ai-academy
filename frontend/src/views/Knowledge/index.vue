@@ -333,11 +333,11 @@ onMounted(() => {
 <style scoped>
 :global(*) { box-sizing: border-box; }
 
-/* ─── Obsidian Light Theme Style ──────────────────────────────── */
+/* ─── Light Tech Blue Theme ──────────────────────────────── */
 .obsidian-app.light-theme {
   min-height: 100vh;
-  background-color: #f8fafc;
-  color: #1e293b;
+  background-color: var(--tech-bg-light);
+  color: var(--tech-text-primary);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
 }
 
@@ -345,13 +345,13 @@ onMounted(() => {
   display: grid;
   grid-template-columns: 280px 1fr 240px;
   min-height: calc(100vh - 64px);
-  background-color: #f8fafc;
+  background-color: var(--tech-bg-light);
 }
 
-/* ─── Left Sidebar (Light) ────────────────────────────────────── */
+/* ─── Left Sidebar (Light Glass) ───────────────────────────────── */
 .obsidian-sidebar {
-  background-color: #ffffff;
-  border-right: 1px solid #e2e8f0;
+  background-color: var(--tech-surface);
+  border-right: 1px solid rgba(126, 174, 219, 0.20);
   display: flex;
   flex-direction: column;
   padding: 20px 16px;
@@ -361,7 +361,7 @@ onMounted(() => {
 .vault-header {
   margin-bottom: 16px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid rgba(126, 174, 219, 0.18);
 }
 .vault-title-row {
   display: flex;
@@ -369,12 +369,12 @@ onMounted(() => {
   gap: 8px;
   font-size: 15px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tech-text-primary);
 }
 .vault-icon { font-size: 18px; }
 .vault-badge {
   font-size: 10px;
-  background: #6328bd;
+  background: linear-gradient(135deg, #2563eb, #38bdf8);
   color: #ffffff;
   padding: 2px 7px;
   border-radius: 6px;
@@ -383,7 +383,7 @@ onMounted(() => {
 }
 .vault-subtitle {
   font-size: 12px;
-  color: #64748b;
+  color: var(--tech-text-muted);
   margin: 4px 0 0 0;
 }
 
@@ -393,18 +393,17 @@ onMounted(() => {
 .obsidian-search-input {
   width: 100%;
   padding: 9px 12px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.22);
   border-radius: 8px;
-  color: #0f172a;
+  color: var(--tech-text-primary);
   font-size: 13px;
   outline: none;
   transition: all 0.2s ease;
 }
 .obsidian-search-input:focus {
-  background: #ffffff;
-  border-color: #6328bd;
-  box-shadow: 0 0 0 3px rgba(99, 40, 189, 0.12);
+  border-color: var(--tech-primary-light);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
 .sidebar-category-tags {
@@ -416,20 +415,23 @@ onMounted(() => {
 .cat-chip {
   font-size: 11px;
   padding: 4px 10px;
-  background: #f1f5f9;
-  color: #64748b;
+  background: rgba(25, 48, 79, 0.92);
+  color: var(--tech-text-muted);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
   font-weight: 600;
 }
 .cat-chip:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
+  border-color: rgba(37, 99, 235, 0.3);
 }
 .cat-chip.active {
-  background: #6328bd;
+  background: linear-gradient(135deg, #2563eb, #38bdf8);
   color: #ffffff;
+  border-color: transparent;
 }
 
 .doc-tree-list {
@@ -440,7 +442,7 @@ onMounted(() => {
 .tree-section-header {
   font-size: 12px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--tech-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 6px;
@@ -448,7 +450,7 @@ onMounted(() => {
 
 .sidebar-loading, .sidebar-empty {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--tech-text-muted);
   padding: 16px;
   text-align: center;
 }
@@ -457,18 +459,18 @@ onMounted(() => {
   padding: 10px 12px;
   border-radius: 8px;
   cursor: pointer;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   transition: all 0.2s ease;
 }
 .doc-tree-item:hover {
-  background: #f0e6ff;
-  border-color: rgba(99, 40, 189, 0.3);
+  background: rgba(37, 99, 235, 0.06);
+  border-color: rgba(37, 99, 235, 0.3);
 }
 .doc-tree-item.active {
-  background: #f0e6ff;
-  border-color: #6328bd;
-  box-shadow: inset 4px 0 0 #6328bd;
+  background: rgba(37, 99, 235, 0.1);
+  border-color: var(--tech-primary-light);
+  box-shadow: inset 4px 0 0 #2563eb;
 }
 
 .doc-item-title-row {
@@ -480,7 +482,7 @@ onMounted(() => {
 .doc-item-title {
   font-size: 13px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--tech-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -492,7 +494,7 @@ onMounted(() => {
   justify-content: space-between;
   margin-top: 6px;
   font-size: 11px;
-  color: #64748b;
+  color: var(--tech-text-muted);
 }
 .doc-diff-badge {
   padding: 1px 6px;
@@ -500,13 +502,13 @@ onMounted(() => {
   font-size: 10px;
   font-weight: 700;
 }
-.doc-diff-badge.l1 { background: #dcfce7; color: #15803d; }
-.doc-diff-badge.l2 { background: #dbeafe; color: #1d4ed8; }
-.doc-diff-badge.l3 { background: #fee2e2; color: #b91c1c; }
+.doc-diff-badge.l1 { background: rgba(37, 99, 235, 0.1); color: var(--tech-primary-light); }
+.doc-diff-badge.l2 { background: rgba(59, 130, 246, 0.15); color: #1d4ed8; }
+.doc-diff-badge.l3 { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
 
-/* ─── Center Main Reader (Light Paper Card) ────────────────────── */
+/* ─── Center Main Reader ──────────────────────────── */
 .obsidian-main-reader {
-  background-color: #f8fafc;
+  background-color: var(--tech-bg-light);
   padding: 32px 48px;
   overflow-y: auto;
   min-width: 0;
@@ -515,11 +517,11 @@ onMounted(() => {
 .reader-container {
   max-width: 860px;
   margin: 0 auto;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 16px;
   padding: 36px 44px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 
 .reader-breadcrumb {
@@ -527,21 +529,21 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--tech-text-muted);
   margin-bottom: 20px;
 }
-.bc-vault { color: #6328bd; font-weight: 700; }
-.bc-file { color: #475569; font-weight: 600; }
+.bc-vault { color: var(--tech-primary-light); font-weight: 700; }
+.bc-file { color: var(--tech-text-secondary); font-weight: 600; }
 
 .doc-article-header {
   margin-bottom: 32px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid rgba(126, 174, 219, 0.18);
 }
 .doc-main-title {
   font-size: 28px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tech-text-primary);
   margin: 0 0 12px 0;
   line-height: 1.3;
 }
@@ -556,13 +558,14 @@ onMounted(() => {
 .meta-pill {
   padding: 3px 10px;
   border-radius: 6px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--tech-bg-light);
+  color: var(--tech-text-muted);
   font-weight: 500;
+  border: 1px solid rgba(126, 174, 219, 0.20);
 }
-.meta-pill.difficulty.l1 { background: #dcfce7; color: #15803d; }
-.meta-pill.difficulty.l2 { background: #dbeafe; color: #1d4ed8; }
-.meta-pill.difficulty.l3 { background: #fee2e2; color: #b91c1c; }
+.meta-pill.difficulty.l1 { background: rgba(37, 99, 235, 0.1); color: var(--tech-primary-light); }
+.meta-pill.difficulty.l2 { background: rgba(59, 130, 246, 0.15); color: #1d4ed8; }
+.meta-pill.difficulty.l3 { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
 
 .doc-tags-group {
   display: flex;
@@ -571,40 +574,41 @@ onMounted(() => {
 }
 .doc-tag-badge {
   font-size: 11px;
-  color: #6328bd;
-  background: #f0e6ff;
+  color: var(--tech-primary-light);
+  background: rgba(37, 99, 235, 0.06);
   padding: 2px 8px;
   border-radius: 4px;
   font-weight: 600;
+  border: 1px solid rgba(37, 99, 235, 0.18);
 }
 
 /* ─── Light Markdown Typography ───────────────────────────────── */
 .markdown-body {
   font-size: 15px;
   line-height: 1.8;
-  color: #334155;
+  color: var(--tech-text-secondary);
 }
 
 :deep(.markdown-body h1) {
   font-size: 24px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tech-text-primary);
   margin-top: 32px;
   margin-bottom: 16px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid rgba(126, 174, 219, 0.18);
 }
 :deep(.markdown-body h2) {
   font-size: 20px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--tech-text-primary);
   margin-top: 28px;
   margin-bottom: 14px;
 }
 :deep(.markdown-body h3) {
   font-size: 17px;
   font-weight: 600;
-  color: #334155;
+  color: var(--tech-text-secondary);
   margin-top: 24px;
   margin-bottom: 12px;
 }
@@ -621,10 +625,10 @@ onMounted(() => {
 :deep(.markdown-body blockquote) {
   margin: 16px 0;
   padding: 12px 18px;
-  background: #f8fafc;
-  border-left: 4px solid #6328bd;
+  background: var(--tech-bg-light);
+  border-left: 4px solid #2563eb;
   border-radius: 4px;
-  color: #475569;
+  color: var(--tech-text-secondary);
 }
 
 /* Light Callouts Styling */
@@ -632,14 +636,14 @@ onMounted(() => {
   margin: 18px 0;
   padding: 14px 18px;
   border-radius: 8px;
-  border-left: 4px solid #3b82f6;
-  background: #f0f9ff;
+  border-left: 4px solid #2563eb;
+  background: rgba(37, 99, 235, 0.05);
 }
-:deep(.callout-note) { border-left-color: #3b82f6; background: #eff6ff; }
-:deep(.callout-tip) { border-left-color: #22c55e; background: #f0fdf4; }
-:deep(.callout-warning) { border-left-color: #f59e0b; background: #fffbeb; }
-:deep(.callout-important) { border-left-color: #6328bd; background: #f0e6ff; }
-:deep(.callout-caution) { border-left-color: #ef4444; background: #fef2f2; }
+:deep(.callout-note) { border-left-color: var(--tech-primary-light); background: rgba(37, 99, 235, 0.06); }
+:deep(.callout-tip) { border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
+:deep(.callout-warning) { border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.06); }
+:deep(.callout-important) { border-left-color: var(--tech-primary-light); background: rgba(37, 99, 235, 0.06); }
+:deep(.callout-caution) { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.06); }
 
 :deep(.callout-title) {
   font-weight: 700;
@@ -648,7 +652,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  color: #0f172a;
+  color: var(--tech-text-primary);
 }
 
 :deep(.markdown-body pre) {
@@ -663,12 +667,13 @@ onMounted(() => {
 }
 :deep(.markdown-body code) {
   font-family: "Fira Code", monospace;
-  background: #f1f5f9;
-  color: #6328bd;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 13px;
   font-weight: 600;
+  border: 1px solid rgba(37, 99, 235, 0.15);
 }
 :deep(.markdown-body table) {
   width: 100%;
@@ -677,20 +682,20 @@ onMounted(() => {
   font-size: 14px;
 }
 :deep(.markdown-body th), :deep(.markdown-body td) {
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(126, 174, 219, 0.20);
   padding: 10px 14px;
   text-align: left;
 }
 :deep(.markdown-body th) {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--tech-bg-light);
+  color: var(--tech-text-primary);
   font-weight: 700;
 }
 
-/* ─── Right TOC Sidebar (Light) ───────────────────────────────── */
+/* ─── Right TOC Sidebar ─────────────────────────── */
 .obsidian-toc-sidebar {
-  background-color: #ffffff;
-  border-left: 1px solid #e2e8f0;
+  background-color: var(--tech-surface);
+  border-left: 1px solid rgba(126, 174, 219, 0.20);
   padding: 24px 16px;
   display: flex;
   flex-direction: column;
@@ -703,7 +708,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 14px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tech-text-primary);
   margin-bottom: 16px;
 }
 
@@ -718,27 +723,25 @@ onMounted(() => {
   align-items: flex-start;
   gap: 6px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--tech-text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
   line-height: 1.4;
 }
 .toc-item:hover {
-  color: #6328bd;
+  color: var(--tech-primary-light);
   transform: translateX(2px);
 }
-.toc-item.level-1 { font-weight: 700; color: #0f172a; }
+.toc-item.level-1 { font-weight: 700; color: var(--tech-text-primary); }
 .toc-item.level-2 { padding-left: 10px; }
 .toc-item.level-3 { padding-left: 20px; font-size: 11px; }
 
-.toc-bullet { color: #6328bd; }
+.toc-bullet { color: var(--tech-primary-light); }
 
 .toc-empty {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--tech-text-muted);
 }
-
-
 
 /* Empty State */
 .reader-empty {
@@ -750,7 +753,7 @@ onMounted(() => {
 }
 .simple-empty-text {
   font-size: 15px;
-  color: #94a3b8;
+  color: var(--tech-text-muted);
   font-weight: 500;
 }
 

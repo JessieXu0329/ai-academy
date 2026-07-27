@@ -200,13 +200,13 @@ const columns = [
 .panel-header h2 {
   font-size: 28px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0 0 6px 0;
 }
 
 .subtitle {
   font-size: 14px;
-  color: #7c7685;
+  color: var(--tech-text-muted);
   margin: 0;
 }
 
@@ -223,19 +223,25 @@ const columns = [
 
 .refresh-btn {
   border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%) !important;
+  color: #ffffff !important;
 }
 
 .table-container {
-  background: white;
-  border: 1px solid rgba(229, 226, 232, 0.6);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 20px;
   padding: 16px;
-  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.02);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 
 :deep(.n-data-table .n-data-table-thead .n-data-table-th) {
-  background-color: #f7f5fa;
+  background-color: rgba(25, 48, 79, 0.92);
   font-weight: 700;
-  color: #5a5463;
+  color: var(--tech-text-primary);
+}
+
+:deep(.n-data-table .n-data-table-td) {
+  color: var(--tech-text-primary);
 }
 </style>

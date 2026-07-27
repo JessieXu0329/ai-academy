@@ -6,7 +6,7 @@ import { useUserStore } from '../../stores/user'
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
-const defaultAvatarUrl = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" fill="%236328bd"><circle cx="12" cy="12" r="12" fill="%23f0e6ff"/><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="%236328bd"/></svg>'
+const defaultAvatarUrl = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" fill="%2300f2fe"><circle cx="12" cy="12" r="12" fill="%230f172a"/><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="%2300f2fe"/></svg>'
 
 const activeTab = computed(() => {
   const path = route.path
@@ -85,9 +85,11 @@ function handleLogoutConfirm() {
     <nav class="nav">
       <div class="nav-left">
         <div class="brand" @click="router.push('/')">
-          <svg class="logo-icon" viewBox="0 0 24 24" width="28" height="28">
-            <path fill="currentColor" d="M12 3L1 9l11 6l9-4.91V17h2V9L12 3z M5.47 18.5C6.73 20 8.53 21 12 21s5.27-1 6.53-2.5c-.26-.91-1.04-1.5-2.03-1.5H7.5c-.99 0-1.77.59-2.03 1.5z"/>
-          </svg>
+          <div class="brand-icon-box">
+            <svg class="logo-icon" viewBox="0 0 24 24" width="22" height="22">
+              <path fill="#ffffff" d="M12 3L1 9l11 6l9-4.91V17h2V9L12 3z M5.47 18.5C6.73 20 8.53 21 12 21s5.27-1 6.53-2.5c-.26-.91-1.04-1.5-2.03-1.5H7.5c-.99 0-1.77.59-2.03 1.5z"/>
+            </svg>
+          </div>
           <span>AI 学堂</span>
         </div>
         <div class="nav-menu">
@@ -144,9 +146,11 @@ function handleLogoutConfirm() {
 .main-header {
   width: 100%;
   height: 72px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(18, 35, 61, 0.95);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(229, 226, 232, 0.6);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(126, 174, 219, 0.18);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
   position: sticky;
   top: 0;
   z-index: 1000;
@@ -176,17 +180,30 @@ function handleLogoutConfirm() {
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: 20px;
   font-weight: 800;
-  color: #6328bd;
+  color: var(--tech-primary-light);
   cursor: pointer;
   user-select: none;
   flex-shrink: 0;
+  letter-spacing: 0.5px;
+}
+
+.brand-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
 }
 
 .logo-icon {
-  color: #6328bd;
+  color: #ffffff;
+  fill: #ffffff;
 }
 
 .nav-menu {
@@ -198,18 +215,18 @@ function handleLogoutConfirm() {
   height: 72px;
   padding: 0 4px;
   font-size: 15px;
-  color: #5a5463;
+  color: var(--tech-text-secondary);
   font-weight: 500;
   position: relative;
-  transition: color 0.25s;
+  transition: all 0.25s ease;
 }
 
 .nav-tab:hover {
-  color: #6328bd;
+  color: var(--tech-primary-light);
 }
 
 .nav-tab.active {
-  color: #6328bd;
+  color: var(--tech-primary-light);
   font-weight: 700;
 }
 
@@ -220,8 +237,9 @@ function handleLogoutConfirm() {
   left: 0;
   right: 0;
   height: 3px;
-  background-color: #6328bd;
+  background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
   border-radius: 3px 3px 0 0;
+  box-shadow: 0 0 8px rgba(37, 99, 235, 0.3);
 }
 
 .nav-right {
@@ -229,16 +247,19 @@ function handleLogoutConfirm() {
 }
 
 .login-button {
-  min-width: 80px;
+  min-width: 84px;
   height: 38px;
-  background-color: #6328bd;
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
   border: none;
   font-weight: 600;
-  transition: background-color 0.25s, transform 0.15s;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+  transition: all 0.25s ease;
 }
 
 .login-button:hover {
-  background-color: #52209e;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
   transform: translateY(-1px);
 }
 
@@ -253,27 +274,25 @@ function handleLogoutConfirm() {
   align-items: center;
   gap: 5px;
   padding: 6px 14px;
-  background: linear-gradient(135deg, #FFF6D6 0%, #FFD700 45%, #FFA500 100%);
-  border: 1px solid #FFC800;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid #f59e0b;
   border-radius: 20px;
-  color: #4A2800;
+  color: #b45309;
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(255, 185, 0, 0.35);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;
 }
 
 .vip-center-btn:hover {
   transform: translateY(-1px) scale(1.04);
-  box-shadow: 0 4px 16px rgba(255, 185, 0, 0.5);
-  background: linear-gradient(135deg, #FFF9E6 0%, #FFE033 45%, #FF9900 100%);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
 }
 
 .vip-crown {
   font-size: 14px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15));
 }
 
 .vip-crown-badge {
@@ -281,7 +300,6 @@ function handleLogoutConfirm() {
   margin-right: 3px;
   display: inline-block;
   vertical-align: middle;
-  filter: drop-shadow(0 1px 3px rgba(255, 185, 0, 0.6));
 }
 
 .user-trigger {
@@ -292,21 +310,24 @@ function handleLogoutConfirm() {
   padding: 4px 12px 4px 6px;
   border-radius: 20px;
   transition: background-color 0.2s;
+  border: 1px solid transparent;
 }
 
 .user-trigger:hover {
-  background-color: rgba(99, 40, 189, 0.05);
+  background-color: rgba(37, 99, 235, 0.05);
+  border-color: rgba(37, 99, 235, 0.15);
 }
 
 .user-avatar {
-  border: 1.5px solid #6328bd;
+  border: 1.5px solid #2563eb;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
   flex-shrink: 0;
 }
 
 .user-nickname {
   font-size: 13px;
   font-weight: 700;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -316,7 +337,7 @@ function handleLogoutConfirm() {
 }
 
 .user-trigger.is-vip-user .user-nickname {
-  color: #8A5A00;
+  color: #b45309;
   font-weight: 700;
 }
 

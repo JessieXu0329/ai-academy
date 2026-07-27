@@ -227,60 +227,60 @@ function handleClose() {
 </template>
 
 <style scoped>
-.vip-modal-card { position: relative; width: 440px; max-width: 90vw; background: #ffffff; border-radius: 20px; padding: 32px 28px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
-.close-btn { position: absolute; top: 16px; right: 16px; background: rgba(0, 0, 0, 0.05); border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #666; transition: all 0.2s; z-index: 10; }
-.close-btn:hover { background: rgba(0, 0, 0, 0.1); color: #111; }
+.vip-modal-card { position: relative; width: 440px; max-width: 90vw; background: var(--tech-surface); border-radius: 20px; padding: 32px 28px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; border: 1px solid rgba(126, 174, 219, 0.20); }
+.close-btn { position: absolute; top: 16px; right: 16px; background: rgba(25, 48, 79, 0.92); border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--tech-text-muted); transition: all 0.2s; z-index: 10; }
+.close-btn:hover { background: rgba(37, 99, 235, 0.1); color: var(--tech-primary-light); }
 .vip-banner { text-align: center; margin-bottom: 20px; }
 .crown-badge { font-size: 36px; margin-bottom: 6px; filter: drop-shadow(0 4px 10px rgba(255, 185, 0, 0.4)); }
-.vip-banner h2 { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, #B8860B 0%, #D4AF37 50%, #8B6508 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0 0 6px 0; }
-.banner-sub { font-size: 13px; color: #666; margin: 0; }
-.vip-privileges { display: flex; flex-direction: column; gap: 12px; background: #FDFBF7; border: 1px solid #F3EBDD; border-radius: 14px; padding: 16px; margin-bottom: 20px; }
+.vip-banner h2 { font-size: 22px; font-weight: 800; color: #b45309; margin: 0 0 6px 0; }
+.banner-sub { font-size: 13px; color: var(--tech-text-muted); margin: 0; }
+.vip-privileges { display: flex; flex-direction: column; gap: 12px; background: var(--tech-bg-light); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 14px; padding: 16px; margin-bottom: 20px; }
 .privilege-item { display: flex; align-items: flex-start; gap: 12px; }
 .privilege-icon { font-size: 18px; }
-.privilege-item strong { display: block; font-size: 14px; color: #2D2316; margin-bottom: 2px; }
-.privilege-item p { margin: 0; font-size: 12px; color: #7A6F60; }
-.vip-price-card { background: linear-gradient(135deg, #FFFDF5 0%, #FFF8E6 100%); border: 2px solid #FFD700; border-radius: 14px; padding: 16px; margin-bottom: 20px; position: relative; }
+.privilege-item strong { display: block; font-size: 14px; color: var(--tech-text-primary); margin-bottom: 2px; }
+.privilege-item p { margin: 0; font-size: 12px; color: var(--tech-text-muted); }
+.vip-price-card { background: rgba(254, 243, 199, 0.4); border: 2px solid rgba(245, 158, 11, 0.4); border-radius: 14px; padding: 16px; margin-bottom: 20px; position: relative; }
 .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.plan-name { font-size: 14px; font-weight: 700; color: #5C3A00; }
-.discount-tag { background: #FF3B30; color: #ffffff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
-.price-box { display: flex; align-items: baseline; color: #D4AF37; }
-.currency { font-size: 18px; font-weight: 800; color: #E60012; }
-.amount { font-size: 36px; font-weight: 900; color: #E60012; margin-right: 8px; line-height: 1; }
-.original-price { font-size: 13px; color: #999; text-decoration: line-through; }
-.price-tip { margin: 6px 0 0 0; font-size: 12px; color: #8A6D3B; }
-.vip-submit-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); border: none; border-radius: 14px; color: #4A2800; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 20px rgba(255, 165, 0, 0.4); transition: all 0.2s ease; }
-.vip-submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255, 165, 0, 0.55); }
+.plan-name { font-size: 14px; font-weight: 700; color: var(--tech-text-primary); }
+.discount-tag { background: #ef4444; color: #ffffff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
+.price-box { display: flex; align-items: baseline; color: #b45309; }
+.currency { font-size: 18px; font-weight: 800; color: #dc2626; }
+.amount { font-size: 36px; font-weight: 900; color: #dc2626; margin-right: 8px; line-height: 1; }
+.original-price { font-size: 13px; color: var(--tech-text-muted); text-decoration: line-through; }
+.price-tip { margin: 6px 0 0 0; font-size: 12px; color: var(--tech-text-muted); }
+.vip-submit-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border: none; border-radius: 14px; color: #ffffff; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3); transition: all 0.2s ease; }
+.vip-submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45); }
 .vip-submit-btn:disabled { opacity: 0.7; cursor: not-allowed; }
 .qr-payment-screen { text-align: center; }
-.qr-header h3 { margin: 0 0 4px 0; font-size: 18px; color: #111; }
-.qr-amount { margin: 0 0 16px 0; font-size: 14px; color: #666; }
-.qr-amount strong { color: #E60012; font-size: 18px; }
-.qr-box { background: #F9F9FB; border: 1px solid #EEEEF2; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+.qr-header h3 { margin: 0 0 4px 0; font-size: 18px; color: var(--tech-text-primary); }
+.qr-amount { margin: 0 0 16px 0; font-size: 14px; color: var(--tech-text-muted); }
+.qr-amount strong { color: #dc2626; font-size: 18px; }
+.qr-box { background: var(--tech-bg-light); border: 1px solid rgba(126, 174, 219, 0.18); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
 .qr-img { width: 180px; height: 180px; border-radius: 8px; }
-.qr-hint { margin: 10px 0 0 0; font-size: 13px; color: #666; }
+.qr-hint { margin: 10px 0 0 0; font-size: 13px; color: var(--tech-text-muted); }
 .sim-pay-btn { width: 100%; padding: 12px; background: #07C160; border: none; border-radius: 12px; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
-.sim-pay-btn:hover:not(:disabled) { background: #06AD56; box-shadow: 0 4px 14px rgba(7, 193, 96, 0.4); }
+.sim-pay-btn:hover:not(:disabled) { background: #06AD56; box-shadow: 0 4px 14px rgba(7, 193, 96, 0.3); }
 .vip-success-screen { text-align: center; padding: 20px 0; }
 .success-icon { font-size: 48px; margin-bottom: 12px; }
-.success-title { font-size: 22px; font-weight: 800; color: #111; margin: 0 0 8px 0; }
-.success-desc { font-size: 14px; color: #666; margin: 0 0 24px 0; }
-.action-confirm-btn { width: 100%; padding: 14px; background: #6328bd; border: none; border-radius: 12px; color: #ffffff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.success-title { font-size: 22px; font-weight: 800; color: var(--tech-text-primary); margin: 0 0 8px 0; }
+.success-desc { font-size: 14px; color: var(--tech-text-muted); margin: 0 0 24px 0; }
+.action-confirm-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); border: none; border-radius: 12px; color: #ffffff; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 12px rgba(37, 99, 235, 0.25); }
 
 /* Active VIP Screen */
 .vip-active-screen { font-family: system-ui, -apple-system, sans-serif; }
 .status-alert { margin-bottom: 16px; }
-.vip-status-card { background: #FFFDF7; border: 1px solid #F3E4C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.vip-status-card { background: rgba(254, 243, 199, 0.4); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
 .status-row { display: flex; justify-content: space-between; font-size: 13px; }
-.status-row .label { color: #666; }
-.status-row .val { color: #333; font-weight: 600; }
-.status-row .gold-text { color: #D4AF37; font-weight: 800; }
+.status-row .label { color: var(--tech-text-muted); }
+.status-row .val { color: var(--tech-text-primary); font-weight: 600; }
+.status-row .gold-text { color: #b45309; font-weight: 800; }
 .status-row .green-text { color: #07C160; font-weight: 700; }
 .vip-active-actions { text-align: center; }
-.cancel-sub-btn { width: 100%; padding: 12px; background: #FFF0F0; border: 1px solid #FFC0C0; border-radius: 12px; color: #E60012; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
-.cancel-sub-btn:hover:not(:disabled) { background: #FFE5E5; border-color: #FFA0A0; }
+.cancel-sub-btn { width: 100%; padding: 12px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; color: #ef4444; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.cancel-sub-btn:hover:not(:disabled) { background: rgba(239, 68, 68, 0.15); }
 .canceled-box { display: flex; flex-direction: column; gap: 10px; }
-.canceled-tip { font-size: 13px; color: #666; background: #F5F5F7; padding: 12px; border-radius: 10px; text-align: left; }
-.resume-sub-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, #6328bd 0%, #4f1eb0 100%); border: none; border-radius: 12px; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(99, 40, 189, 0.3); transition: all 0.2s ease; }
-.resume-sub-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(99, 40, 189, 0.45); }
+.canceled-tip { font-size: 13px; color: var(--tech-text-muted); background: var(--tech-bg-light); padding: 12px; border-radius: 10px; text-align: left; }
+.resume-sub-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); border: none; border-radius: 12px; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 12px rgba(37, 99, 235, 0.25); transition: all 0.2s ease; }
+.resume-sub-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(37, 99, 235, 0.35); }
 .resume-sub-btn:disabled { opacity: 0.7; cursor: not-allowed; }
 </style>

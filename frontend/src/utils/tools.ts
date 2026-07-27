@@ -31,7 +31,7 @@ export const TOOL_CATEGORIES: ToolCategoryItem[] = [
   { key: 'AI教辅', label: 'AI教辅', icon: '🎓' },
   { key: 'AI健康', label: 'AI健康', icon: '❤️' },
   { key: 'AI数字人', label: 'AI数字人', icon: '👤' },
-  { key: '国产Claw', label: '国产Claw', icon: '🤖' },
+  { key: 'Claw', label: 'Claw', icon: '🤖' },
   { key: '海外', label: '海外', icon: '🌐' },
 ]
 
@@ -66,11 +66,11 @@ const entries: Array<Omit<ToolItem, 'id'>> = [
   { name: '闪击 PPT', url: 'https://www.shanjippt.com/', category: 'AI做PPT', roleTag: '办公应用', description: '输入文本大纲即可自动排版生成高颜值演示文稿。' },
   { name: 'Chat2DB', url: 'https://chat2db.ai/', category: 'AI数据分析, AI编程', roleTag: '数据分析', description: '智能数据库客户端，用自然语言快速生成 SQL、图表与分析报告。' },
 
-  // AI教辅 & AI健康 & AI数字人 & 国产Claw
+  // AI教辅 & AI健康 & AI数字人 & Claw
   { name: 'ChatPDF 教辅助手', url: 'https://www.chatpdf.com/', category: 'AI教辅, AI知识库', roleTag: 'HR & 行政', description: '快速阅读教材与论文，智能生成知识总结与考点答疑。' },
   { name: '智谱 AI 健康助手', url: 'https://www.zhipuai.cn/', category: 'AI健康', roleTag: '通用', description: '基于专业医学大模型的健康咨询、报告解读与养生指引。' },
   { name: '闪剪数字人', url: 'https://www.shanjian.tv/', category: 'AI数字人, 视频剪辑', roleTag: '影音制作', description: '高拟真 AI 数字人口播视频生成平台，快速打造播报短视频。' },
-  { name: 'OpenClaw 国产引擎', url: 'https://github.com/', category: '国产Claw, 智能体', roleTag: '程序员', description: '国产开源智能自动化数据采集与网络爬虫 AI 引擎。' },
+  { name: 'OpenClaw 引擎', url: 'https://github.com/', category: 'Claw, 智能体', roleTag: '程序员', description: '开源智能自动化数据采集与网络爬虫 AI 引擎。' },
 
   // 海外（需要访问国际网络）
   { name: 'ChatGPT', url: 'https://chatgpt.com/', category: '海外, 对话助手', roleTag: '市场营销', description: '全能型对话与生成式 AI 模型，支持多模态输入与推理。' },

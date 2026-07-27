@@ -418,7 +418,9 @@ const defaultLiveSettings = {
   workshopDescription: '',
   workshopImages: [],
   heroVideoUrl: '',
+  communityQrCode: '',
 }
+
 
 
 

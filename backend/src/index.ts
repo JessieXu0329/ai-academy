@@ -73,7 +73,9 @@ app.get('/api/live-settings', (_req, res) => {
     workshopDescription: '',
     workshopImages: [],
     heroVideoUrl: '',
+    communityQrCode: '',
   }
+
 
 
   try {

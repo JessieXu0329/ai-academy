@@ -118,7 +118,7 @@ onMounted(() => {
       <div class="stat-card">
         <div class="stat-card-left">
           <div class="icon-wrapper purple-bg">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#6328bd" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#00f2fe" stroke-width="2">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
               <circle cx="9" cy="7" r="4"/>
               <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
@@ -157,22 +157,22 @@ onMounted(() => {
         <svg viewBox="0 0 600 240" class="trend-svg" v-if="chartPoints.length > 0">
           <defs>
             <linearGradient id="chartAreaGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#6328bd" stop-opacity="0.22" />
-              <stop offset="100%" stop-color="#6328bd" stop-opacity="0" />
+              <stop offset="0%" stop-color="#00f2fe" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#00f2fe" stop-opacity="0" />
             </linearGradient>
           </defs>
 
           <!-- Grid horizontal lines -->
-          <line x1="30" y1="40" x2="570" y2="40" stroke="#f0ebf5" stroke-width="1" />
-          <line x1="30" y1="93" x2="570" y2="93" stroke="#f0ebf5" stroke-width="1" />
-          <line x1="30" y1="146" x2="570" y2="146" stroke="#f0ebf5" stroke-width="1" />
-          <line x1="30" y1="200" x2="570" y2="200" stroke="#eae4f2" stroke-width="1.5" />
+          <line x1="30" y1="40" x2="570" y2="40" stroke="rgba(56,189,248,0.12)" stroke-width="1" />
+          <line x1="30" y1="93" x2="570" y2="93" stroke="rgba(56,189,248,0.12)" stroke-width="1" />
+          <line x1="30" y1="146" x2="570" y2="146" stroke="rgba(56,189,248,0.12)" stroke-width="1" />
+          <line x1="30" y1="200" x2="570" y2="200" stroke="rgba(56,189,248,0.2)" stroke-width="1.5" />
 
           <!-- Gradient Area -->
           <path :d="areaD" fill="url(#chartAreaGradient)" class="smooth-path" />
 
           <!-- Outline Path -->
-          <path :d="lineD" fill="none" stroke="#6328bd" stroke-width="3.5" stroke-linecap="round" class="smooth-path" />
+          <path :d="lineD" fill="none" stroke="#00f2fe" stroke-width="3.5" stroke-linecap="round" class="smooth-path" />
 
           <!-- Dots & Data Labels -->
           <g v-for="(p, index) in chartPoints" :key="index">
@@ -180,11 +180,11 @@ onMounted(() => {
             <circle 
               v-if="chartTimeframe === 'week' || index % 5 === 0 || index === chartPoints.length - 1"
               :cx="p.x" 
-              :cy="p.y" 
-              r="5" 
-              fill="#ffffff" 
-              stroke="#6328bd" 
-              stroke-width="2.5" 
+              :cy="p.y"
+              r="5"
+              fill="var(--tech-bg-dark)"
+              stroke="#00f2fe"
+              stroke-width="2.5"
             />
             <text 
               v-if="chartTimeframe === 'week' || (chartTimeframe === 'month' && index % 5 === 0)"
@@ -225,13 +225,13 @@ onMounted(() => {
 .panel-header h2 {
   font-size: 28px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0 0 6px 0;
 }
 
 .subtitle {
   font-size: 14px;
-  color: #7c7685;
+  color: var(--tech-text-muted);
   margin: 0;
 }
 
@@ -243,14 +243,14 @@ onMounted(() => {
 
 .stat-card {
   width: 320px;
-  background: white;
-  border: 1px solid rgba(229, 226, 232, 0.6);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 20px;
   padding: 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.02);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 
 .stat-card-left {
@@ -269,20 +269,20 @@ onMounted(() => {
 }
 
 .purple-bg {
-  background: #f0e6ff;
+  background: rgba(37, 99, 235, 0.08);
 }
 
 .card-label {
   font-size: 13px;
   font-weight: 600;
-  color: #8c8594;
+  color: var(--tech-text-muted);
   margin-bottom: 4px;
 }
 
 .card-value {
   font-size: 32px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
 }
 
 .trend-badge {
@@ -296,12 +296,12 @@ onMounted(() => {
 }
 
 .green-bg {
-  background: #e2f9f0;
-  color: #10b981;
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--tech-primary-light);
 }
 
 .red-bg {
-  background: #fee2e2;
+  background: rgba(239, 68, 68, 0.08);
   color: #ef4444;
 }
 
@@ -311,11 +311,11 @@ onMounted(() => {
 
 /* Chart block */
 .chart-container {
-  background: white;
-  border: 1px solid rgba(229, 226, 232, 0.6);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 24px;
   padding: 28px;
-  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.02);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 
 .chart-header {
@@ -328,13 +328,13 @@ onMounted(() => {
 .chart-header h3 {
   font-size: 18px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0;
 }
 
 .toggle-buttons {
   display: flex;
-  background: #f3f0f7;
+  background: rgba(25, 48, 79, 0.92);
   padding: 4px;
   border-radius: 10px;
 }
@@ -344,7 +344,7 @@ onMounted(() => {
   background: none;
   font-size: 13px;
   font-weight: 700;
-  color: #7c7685;
+  color: var(--tech-text-muted);
   padding: 6px 16px;
   border-radius: 8px;
   cursor: pointer;
@@ -352,9 +352,9 @@ onMounted(() => {
 }
 
 .toggle-btn.active {
-  background: white;
-  color: #6328bd;
-  box-shadow: 0 2px 8px rgba(99, 40, 189, 0.08);
+  background: var(--tech-surface);
+  color: var(--tech-primary-light);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 .chart-wrapper {
@@ -375,13 +375,13 @@ onMounted(() => {
 .chart-dot-value {
   font-size: 11px;
   font-weight: 700;
-  fill: #6328bd;
+  fill: #2563eb;
 }
 
 .chart-axis-label {
   font-size: 11px;
   font-weight: 600;
-  fill: #8c8594;
+  fill: #64748b;
 }
 
 .chart-empty {
@@ -389,7 +389,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #8c8594;
+  color: var(--tech-text-muted);
   font-size: 14px;
 }
 </style>

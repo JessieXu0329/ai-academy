@@ -198,87 +198,94 @@ onMounted(fetchTutorial)
 </template>
 
 <style scoped>
-:global(body) { margin: 0; font-family: Lato, "Microsoft YaHei", sans-serif; background: #f7f7fa; color: #25232a; }
-.tutorial-page { min-height: 100vh; background: #f7f7fa; }
-.topbar { height: 64px; padding: 0 max(20px, calc((100% - 1040px) / 2)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: white; border-bottom: 1px solid #e7e5eb; }
+:global(body) { margin: 0; font-family: Lato, "Microsoft YaHei", sans-serif; background: var(--tech-bg-light); color: var(--tech-text-primary); }
+.tutorial-page { min-height: 100vh; background: var(--tech-bg-light); }
+.topbar { height: 64px; padding: 0 max(20px, calc((100% - 1040px) / 2)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: rgba(18, 35, 61, 0.95); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(126, 174, 219, 0.18); }
 .topbar > :last-child { justify-self: end; }
 .tutorial-content { width: min(1040px, calc(100% - 40px)); min-height: calc(100vh - 64px); margin: 0 auto; padding: 48px 0 80px; }
 .tutorial-heading { max-width: 760px; margin-bottom: 30px; }
-.tutorial-heading h1 { margin: 16px 0 10px; font-size: 36px; line-height: 1.2; letter-spacing: 0; }
-.tutorial-heading p { margin: 0; color: #77727e; font-size: 17px; }
-.player-band { min-height: 260px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: #ece9f1; }
-.player-band video { width: 100%; max-height: 580px; background: #111; }
+.tutorial-heading h1 { margin: 16px 0 10px; font-size: 36px; line-height: 1.2; letter-spacing: 0; color: var(--tech-text-primary); }
+.tutorial-heading p { margin: 0; color: var(--tech-text-secondary); font-size: 17px; }
+.player-band { min-height: 260px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--tech-surface); border: 1px solid rgba(126, 174, 219, 0.20); box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03); }
+.player-band video { width: 100%; max-height: 580px; background: #000000; }
 
 /* Content section */
 .content-section {
   margin-top: 24px;
   padding: 28px;
-  background: white;
-  border: 1px solid #e8e6eb;
-  border-radius: 8px;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 .content-body {
   font-size: 16px;
   line-height: 1.8;
-  color: #333;
+  color: var(--tech-text-secondary);
   word-break: break-word;
 }
-.content-body :deep(h1) { font-size: 24px; margin: 24px 0 12px; }
-.content-body :deep(h2) { font-size: 20px; margin: 20px 0 10px; }
-.content-body :deep(h3) { font-size: 17px; margin: 16px 0 8px; }
+.content-body :deep(h1) { font-size: 24px; margin: 24px 0 12px; color: var(--tech-text-primary); }
+.content-body :deep(h2) { font-size: 20px; margin: 20px 0 10px; color: var(--tech-text-primary); }
+.content-body :deep(h3) { font-size: 17px; margin: 16px 0 8px; color: var(--tech-text-primary); }
 .content-body :deep(p) { margin: 0 0 12px; }
 .content-body :deep(ul), .content-body :deep(ol) { margin: 0 0 12px; padding-left: 24px; }
 .content-body :deep(li) { margin-bottom: 4px; }
 .content-body :deep(code) {
   padding: 2px 6px;
-  background: #f4f2f7;
+  background: rgba(37, 99, 235, 0.06);
   border-radius: 4px;
   font-size: 14px;
   font-family: "Fira Code", monospace;
+  color: var(--tech-primary-light);
+  border: 1px solid rgba(37, 99, 235, 0.15);
 }
 .content-body :deep(pre) {
   padding: 16px;
-  background: #f4f2f7;
-  border-radius: 6px;
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 8px;
   overflow-x: auto;
   margin: 0 0 12px;
 }
 .content-body :deep(pre code) {
   padding: 0;
   background: none;
+  color: #f8fafc;
+  border: none;
 }
 .content-body :deep(blockquote) {
   margin: 0 0 12px;
   padding: 8px 16px;
-  border-left: 4px solid #6328bd;
-  background: #f8f6fa;
-  color: #666;
+  border-left: 4px solid #2563eb;
+  background: var(--tech-bg-light);
+  color: var(--tech-text-secondary);
 }
-.content-body :deep(a) { color: #6328bd; }
+.content-body :deep(a) { color: var(--tech-primary-light); }
 .content-body :deep(img) { max-width: 100%; border-radius: 6px; }
 
 /* Prompt section */
 .prompt-section {
   margin-top: 24px;
   padding: 28px;
-  background: white;
-  border: 1px solid #e8e6eb;
-  border-radius: 8px;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 .section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
-.section-title h2 { margin: 0; font-size: 21px; }
-.prompt-section :deep(.n-code) { display: block; padding: 18px; background: #f4f2f7; border-radius: 6px; }
+.section-title h2 { margin: 0; font-size: 21px; color: var(--tech-text-primary); }
+.prompt-section :deep(.n-code) { display: block; padding: 18px; background: var(--tech-bg-light); border-radius: 8px; border: 1px solid rgba(126, 174, 219, 0.20); color: var(--tech-primary-light); }
 .copy-button { margin-top: 16px; }
 
 /* Feedback */
-.feedback-section { margin-top: 32px; padding: 28px; background: white; border: 1px solid #e8e6eb; border-radius: 8px; text-align: center; }
-.feedback-section h2 { margin: 8px 0; font-size: 24px; }
-.feedback-section > p, .help-panel p { color: #77727e; }
+.feedback-section { margin-top: 32px; padding: 28px; background: var(--tech-surface); border: 1px solid rgba(126, 174, 219, 0.20); border-radius: 12px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03); text-align: center; }
+.feedback-section h2 { margin: 8px 0; font-size: 24px; color: var(--tech-text-primary); }
+.feedback-section > p, .help-panel p { color: var(--tech-text-muted); }
 .help-panel { text-align: left; }
 
 /* Related */
-.related-section { margin-top: 24px; padding: 28px; background: white; border: 1px solid #e8e6eb; border-radius: 8px; }
-.related-section > h2 { margin: 0 0 20px; }
+.related-section { margin-top: 24px; padding: 28px; background: var(--tech-surface); border: 1px solid rgba(126, 174, 219, 0.20); border-radius: 12px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03); }
+.related-section > h2 { margin: 0 0 20px; color: var(--tech-text-primary); }
 
 @media (max-width: 640px) {
   .tutorial-content { width: calc(100% - 28px); padding-top: 32px; }

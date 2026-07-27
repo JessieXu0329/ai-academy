@@ -20,6 +20,7 @@ interface LiveForm {
   workshopDescription: string
   workshopImages: string[]
   heroVideoUrl: string
+  communityQrCode: string
 }
 
 const liveForm = ref<LiveForm>({
@@ -35,14 +36,17 @@ const liveForm = ref<LiveForm>({
   workshopLocation: '',
   workshopDescription: '',
   workshopImages: [],
-  heroVideoUrl: ''
+  heroVideoUrl: '',
+  communityQrCode: ''
 })
 
 const saving = ref(false)
 const uploadingLive = ref(false)
 const uploadingWorkshop = ref(false)
 const uploadingVideo = ref(false)
+const uploadingQrCode = ref(false)
 const videoProgress = ref(0)
+
 
 
 // Input for direct URL addition
@@ -236,9 +240,37 @@ function removeVideo() {
   message.info('已清除首页视频')
 }
 
+// ─── Community QR Code Operations ──────────────────────────────────
+async function handleQrCodeUpload(e: Event) {
+  const target = e.target as HTMLInputElement
+  if (!target.files || target.files.length === 0) return
+
+  const file = target.files[0]
+  uploadingQrCode.value = true
+
+  try {
+    const res = await adminApi.uploadImage(file)
+    if (res.data?.url) {
+      liveForm.value.communityQrCode = res.data.url
+      message.success('社群二维码上传成功！')
+    }
+  } catch (err: any) {
+    message.error(err?.response?.data?.error || '二维码上传失败')
+  } finally {
+    uploadingQrCode.value = false
+    target.value = ''
+  }
+}
+
+function removeQrCode() {
+  liveForm.value.communityQrCode = ''
+  message.info('已移除社群二维码')
+}
+
 onMounted(() => {
   loadSettings()
 })
+
 
 </script>
 
@@ -254,7 +286,7 @@ onMounted(() => {
       <!-- Left Form: Live Stream Settings -->
       <div class="settings-card">
         <h3 class="card-title">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#6328bd" stroke-width="2" style="margin-right: 8px; vertical-align: middle;">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#00f2fe" stroke-width="2" style="margin-right: 8px; vertical-align: middle;">
             <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
             <path d="M8 21h8M12 17v4"/>
           </svg>
@@ -461,7 +493,48 @@ onMounted(() => {
         </div>
         <div v-else class="empty-images">暂未设置视频（前台默认展示 3D AI 键盘图）</div>
       </div>
+
+      <!-- Fourth Form: Community QR Code Settings -->
+      <div class="settings-card video-settings-card">
+        <h3 class="card-title">
+          <span style="font-size: 20px; margin-right: 8px;">💬</span>
+          首页“加入社群”二维码配置
+        </h3>
+
+        <div class="form-group">
+          <label>上传微信群聊 / 官方社群二维码图片</label>
+          <div class="image-uploader-box">
+            <label class="upload-btn-label">
+              <input type="file" accept="image/*" class="file-input-hidden" @change="handleQrCodeUpload" :disabled="uploadingQrCode" />
+              <div class="upload-trigger green-trigger">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                </svg>
+                <span>{{ uploadingQrCode ? '正在上传二维码...' : '点击上传社群二维码图片' }}</span>
+              </div>
+            </label>
+
+            <div class="url-input-row">
+              <n-input v-model:value="liveForm.communityQrCode" placeholder="或直接粘贴社群二维码图片 URL" size="medium" />
+              <n-button v-if="liveForm.communityQrCode" @click="removeQrCode" type="error" ghost size="medium">清除二维码</n-button>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="liveForm.communityQrCode" class="video-preview-box">
+          <label class="video-preview-label">当前社群二维码预览：</label>
+          <div style="display: flex; align-items: center; gap: 16px; padding: 12px; background: var(--tech-surface-soft); border-radius: 12px; border: 1px solid var(--tech-card-border);">
+            <img :src="formatImageUrl(liveForm.communityQrCode)" alt="社群二维码" style="width: 140px; height: 140px; object-fit: contain; border-radius: 8px; background: #fff; padding: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);" />
+            <div>
+              <p style="font-weight: 700; color: #1a1523; margin: 0 0 4px 0;">官方交流社群</p>
+              <p style="font-size: 13px; color: #6b6375; margin: 0;">学员点击首页“加入社群”卡片即可扫码加入。</p>
+            </div>
+          </div>
+        </div>
+        <div v-else class="empty-images">暂未设置社群二维码（学员点击卡片将提醒“暂无有效社群二维码”）</div>
+      </div>
     </div>
+
 
     <!-- Action Button -->
     <div class="actions-footer">
@@ -490,13 +563,13 @@ onMounted(() => {
 .panel-header h2 {
   font-size: 28px;
   font-weight: 800;
-  color: #1a1523;
+  color: #f0f9ff;
   margin: 0 0 6px 0;
 }
 
 .subtitle {
   font-size: 14px;
-  color: #7c7685;
+  color: var(--tech-text-muted);
   margin: 0;
 }
 
@@ -513,20 +586,20 @@ onMounted(() => {
 }
 
 .settings-card {
-  background: white;
-  border: 1px solid rgba(229, 226, 232, 0.6);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 20px;
   padding: 28px;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.02);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 
 .card-title {
   font-size: 18px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0 0 10px 0;
   display: flex;
   align-items: center;
@@ -541,7 +614,7 @@ onMounted(() => {
 .form-group label {
   font-size: 13px;
   font-weight: 700;
-  color: #5a5463;
+  color: var(--tech-text-secondary);
 }
 
 .form-row {
@@ -554,8 +627,8 @@ onMounted(() => {
 }
 
 .images-section {
-  background: #fdfcfe;
-  border: 1px dashed #e2daec;
+  background: var(--tech-bg-light);
+  border: 1px dashed rgba(126, 174, 219, 0.22);
   border-radius: 14px;
   padding: 16px;
   gap: 12px;
@@ -567,20 +640,20 @@ onMounted(() => {
   align-items: center;
   font-size: 13px;
   font-weight: 700;
-  color: #3b3546;
+  color: var(--tech-text-secondary);
 }
 
 .count-badge {
-  background: #f0e6ff;
-  color: #6328bd;
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--tech-primary-light);
   padding: 2px 10px;
   border-radius: 12px;
   font-size: 12px;
 }
 
 .cyan-badge {
-  background: #e0f7fa;
-  color: #00838f;
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--tech-primary-light);
 }
 
 .image-uploader-box {
@@ -600,37 +673,48 @@ onMounted(() => {
   gap: 8px;
   padding: 12px;
   border-radius: 10px;
-  background: #f4effc;
-  color: #6328bd;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  border: 1px solid #e1d4f8;
+  border: 1px solid rgba(37, 99, 235, 0.2);
 }
 
 .upload-trigger:hover {
-  background: #ebe0f9;
+  background: rgba(37, 99, 235, 0.12);
+  border-color: var(--tech-primary-light);
 }
 
 .cyan-trigger {
-  background: #e6f8fa;
-  color: #00838f;
-  border-color: #b2ebf2;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
+  border-color: rgba(37, 99, 235, 0.2);
 }
 
 .cyan-trigger:hover {
-  background: #b2ebf2;
+  background: rgba(37, 99, 235, 0.12);
 }
 
 .orange-trigger {
-  background: #fff3e0;
-  color: #e65100;
-  border-color: #ffe0b2;
+  background: rgba(245, 158, 11, 0.08);
+  color: #d97706;
+  border-color: rgba(245, 158, 11, 0.2);
 }
 
 .orange-trigger:hover {
-  background: #ffe0b2;
+  background: rgba(245, 158, 11, 0.15);
+}
+
+.green-trigger {
+  background: rgba(16, 185, 129, 0.08);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+.green-trigger:hover {
+  background: rgba(16, 185, 129, 0.15);
 }
 
 .video-settings-card {
@@ -647,9 +731,8 @@ onMounted(() => {
 .video-preview-label {
   font-size: 13px;
   font-weight: 700;
-  color: #4a4453;
+  color: var(--tech-text-secondary);
 }
-
 
 .url-input-row {
   display: flex;
@@ -668,8 +751,8 @@ onMounted(() => {
   aspect-ratio: 1;
   border-radius: 10px;
   overflow: hidden;
-  border: 1px solid #e2daec;
-  background: #f0edf5;
+  border: 1px solid rgba(126, 174, 219, 0.20);
+  background: var(--tech-bg-light);
 }
 
 .thumb-img {
@@ -687,7 +770,7 @@ onMounted(() => {
 .thumb-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(15, 23, 42, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -701,7 +784,7 @@ onMounted(() => {
 }
 
 .icon-btn {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(18, 35, 61, 0.92);
   border: none;
   border-radius: 50%;
   width: 28px;
@@ -715,15 +798,15 @@ onMounted(() => {
 }
 
 .icon-btn:hover {
-  background: white;
+  background: var(--tech-surface);
 }
 
 .image-idx {
   position: absolute;
   bottom: 4px;
   left: 4px;
-  background: rgba(99, 40, 189, 0.85);
-  color: white;
+  background: #2563eb;
+  color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   padding: 1px 6px;
@@ -731,18 +814,19 @@ onMounted(() => {
 }
 
 .cyan-idx {
-  background: rgba(0, 131, 143, 0.85);
+  background: #2563eb;
 }
 
 .empty-images {
   font-size: 12px;
-  color: #9c94a6;
+  color: var(--tech-text-muted);
   text-align: center;
   padding: 12px;
 }
 
 .info-alert {
-  background: #f4f0fa;
+  background: rgba(37, 99, 235, 0.06);
+  border: 1px solid rgba(37, 99, 235, 0.2);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -757,7 +841,7 @@ onMounted(() => {
 
 .info-text {
   font-size: 13px;
-  color: #6328bd;
+  color: var(--tech-primary-light);
   margin: 0;
   line-height: 1.5;
   font-weight: 600;
@@ -766,7 +850,7 @@ onMounted(() => {
 .actions-footer {
   display: flex;
   justify-content: flex-end;
-  border-top: 1px solid #eae6f0;
+  border-top: 1px solid rgba(126, 174, 219, 0.18);
   padding-top: 24px;
 }
 
@@ -775,6 +859,8 @@ onMounted(() => {
   padding-left: 32px;
   padding-right: 32px;
   font-weight: 700;
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%) !important;
+  color: #ffffff !important;
 }
 
 :deep(.n-input), :deep(.n-select) {

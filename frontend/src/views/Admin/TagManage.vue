@@ -171,7 +171,7 @@ onMounted(() => {
             <div class="icon-wrapper">
               <img v-if="tool.icon" :src="tool.icon" class="icon-img" />
               <div v-else class="icon-fallback">
-                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#6328bd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#00f2fe" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="4" y="4" width="16" height="16" rx="4"/>
                   <rect x="9" y="9" width="6" height="6" rx="1"/>
                   <path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>
@@ -287,40 +287,31 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.tool-manage-container {
-  padding: 8px 0;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 24px;
-}
-
 .title {
   font-size: 26px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0 0 6px 0;
 }
 
 .subtitle {
   font-size: 14px;
-  color: #7c7685;
+  color: var(--tech-text-muted);
   margin: 0;
 }
 
 .add-btn {
   font-weight: 700;
-  background: #6328bd;
-  box-shadow: 0 4px 14px rgba(99, 40, 189, 0.25);
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
 }
 
 .table-card {
   border-radius: 16px;
-  border: 1px solid rgba(229, 226, 232, 0.6);
-  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.02);
+  border: 1px solid rgba(126, 174, 219, 0.20);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+  background: var(--tech-surface);
 }
 
 .empty-state {
@@ -338,15 +329,15 @@ onMounted(() => {
   align-items: center;
   gap: 20px;
   padding: 18px 20px;
-  background: #ffffff;
-  border: 1px solid #f0ecf5;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 14px;
   transition: all 0.2s ease;
 }
 
 .tool-manage-item:hover {
-  border-color: rgba(99, 40, 189, 0.3);
-  box-shadow: 0 6px 18px rgba(99, 40, 189, 0.04);
+  border-color: rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.08);
 }
 
 .icon-wrapper {
@@ -354,12 +345,12 @@ onMounted(() => {
   height: 56px;
   border-radius: 12px;
   overflow: hidden;
-  background: #f6f3fa;
+  background: rgba(37, 99, 235, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 1px solid rgba(99, 40, 189, 0.1);
+  border: 1px solid rgba(126, 174, 219, 0.20);
 }
 
 .icon-img {
@@ -371,8 +362,8 @@ onMounted(() => {
 .icon-fallback {
   width: 100%;
   height: 100%;
-  background: #ffffff;
-  border: 1px solid rgba(229, 226, 232, 0.8);
+  background: var(--tech-bg-light);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -394,17 +385,17 @@ onMounted(() => {
 .tool-name {
   font-size: 16px;
   font-weight: 700;
-  color: #1a1523;
+  color: var(--tech-text-primary);
 }
 
 .sort-tag {
   font-size: 12px;
-  color: #9a95a2;
+  color: var(--tech-text-muted);
 }
 
 .tool-desc {
   font-size: 13px;
-  color: #665f70;
+  color: var(--tech-text-muted);
   margin: 0 0 6px 0;
   line-height: 1.4;
 }
@@ -414,11 +405,11 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #6328bd;
+  color: var(--tech-primary-light);
 }
 
 .link-text {
-  color: #6328bd;
+  color: var(--tech-primary-light);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -447,12 +438,12 @@ onMounted(() => {
   width: 60px;
   height: 60px;
   border-radius: 12px;
-  border: 2px dashed #d9d5de;
+  border: 2px dashed rgba(126, 174, 219, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #faf8fd;
+  background: rgba(25, 48, 79, 0.92);
   flex-shrink: 0;
 }
 
@@ -464,7 +455,7 @@ onMounted(() => {
 
 .preview-placeholder {
   font-size: 12px;
-  color: #9a95a2;
+  color: var(--tech-text-muted);
 }
 
 .upload-controls {

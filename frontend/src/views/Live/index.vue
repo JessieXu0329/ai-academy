@@ -169,7 +169,7 @@ onMounted(() => {
     </main>
 
     <!-- Fullscreen Lightbox Modal (Scaled for comfortable preview) -->
-    <n-modal v-model:show="showLightbox" preset="card" style="width: min(85vw, 560px); background: #161322;" title="海报大图预览">
+    <n-modal v-model:show="showLightbox" preset="card" style="width: min(85vw, 560px); background: var(--tech-bg-deep);" title="海报大图预览">
       <div class="lightbox-content">
         <img :src="previewImageUrl" alt="直播海报全屏预览" class="lightbox-img" />
       </div>
@@ -181,8 +181,8 @@ onMounted(() => {
 <style scoped>
 .live-page-wrapper {
   min-height: 100vh;
-  background: #f7f6f9;
-  color: #252230;
+  background: var(--tech-bg-light);
+  color: var(--tech-text-primary);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -190,9 +190,9 @@ onMounted(() => {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(229, 226, 232, 0.6);
+  background: rgba(18, 35, 61, 0.95);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(126, 174, 219, 0.18);
 }
 
 .header-container {
@@ -212,7 +212,7 @@ onMounted(() => {
   cursor: pointer;
   font-weight: 800;
   font-size: 20px;
-  color: #6328bd;
+  color: var(--tech-primary-light);
 }
 
 .nav-links {
@@ -221,7 +221,7 @@ onMounted(() => {
 }
 
 .active-nav {
-  color: #6328bd !important;
+  color: var(--tech-primary-light) !important;
   font-weight: 700;
 }
 
@@ -236,11 +236,11 @@ onMounted(() => {
 
 /* Hero Section */
 .live-hero-card {
-  background: linear-gradient(135deg, #ffffff 0%, #f6f0ff 100%);
-  border: 1px solid rgba(99, 40, 189, 0.15);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   border-radius: 24px;
   padding: 40px;
-  box-shadow: 0 10px 30px rgba(99, 40, 189, 0.05);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -265,25 +265,28 @@ onMounted(() => {
 }
 
 .status-pill.live {
-  background: #ffebee;
-  color: #d32f2f;
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .status-pill.upcoming {
-  background: #f3e5f5;
-  color: #7b1fa2;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
+  border: 1px solid rgba(37, 99, 235, 0.2);
 }
 
 .status-pill.ended {
-  background: #eceff1;
-  color: #546e7a;
+  background: rgba(100, 116, 139, 0.1);
+  color: var(--tech-text-muted);
+  border: 1px solid rgba(100, 116, 139, 0.2);
 }
 
 .pulse-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #d32f2f;
+  background: #ef4444;
   animation: pulse 1.5s infinite;
 }
 
@@ -296,8 +299,8 @@ onMounted(() => {
 .time-badge {
   font-size: 14px;
   font-weight: 600;
-  color: #6328bd;
-  background: rgba(99, 40, 189, 0.08);
+  color: var(--tech-primary-light);
+  background: rgba(37, 99, 235, 0.06);
   padding: 6px 14px;
   border-radius: 16px;
 }
@@ -305,7 +308,7 @@ onMounted(() => {
 .live-title {
   font-size: 32px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0;
   line-height: 1.3;
 }
@@ -316,12 +319,12 @@ onMounted(() => {
   gap: 10px;
   font-size: 16px;
   font-weight: 700;
-  color: #4a4453;
+  color: var(--tech-text-secondary);
 }
 
 .live-description {
   font-size: 15px;
-  color: #5e5768;
+  color: var(--tech-text-muted);
   line-height: 1.6;
   margin: 0;
 }
@@ -333,20 +336,21 @@ onMounted(() => {
 }
 
 .purple-btn {
-  background: linear-gradient(135deg, #6328bd 0%, #8b4cf7 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
   border: none;
   font-weight: 700;
-  box-shadow: 0 4px 14px rgba(99, 40, 189, 0.3);
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
 }
 
 .secondary-btn {
-  background: white;
-  border: 1px solid #d4cefe;
-  color: #6328bd;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.22);
+  color: var(--tech-primary-light);
   font-weight: 700;
 }
 
-/* Gallery Section (Supports Vertical Long Posters like Mobile Long Details Images) */
+/* Gallery Section */
 .gallery-section {
   display: flex;
   flex-direction: column;
@@ -356,13 +360,13 @@ onMounted(() => {
 .section-title-wrapper h2 {
   font-size: 22px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0 0 6px 0;
 }
 
 .section-title-wrapper p {
   font-size: 14px;
-  color: #7a7385;
+  color: var(--tech-text-muted);
   margin: 0;
 }
 
@@ -374,25 +378,26 @@ onMounted(() => {
 }
 
 .poster-card {
-  background: #111018;
+  background: var(--tech-surface);
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-  border: 1px solid rgba(229, 226, 232, 0.2);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(126, 174, 219, 0.20);
   position: relative;
   cursor: pointer;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition: all 0.25s ease;
 }
 
 .poster-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 36px rgba(99, 40, 189, 0.2);
+  border-color: rgba(37, 99, 235, 0.3);
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.1);
 }
 
 .poster-img-wrapper {
   position: relative;
   width: 100%;
-  background: #000;
+  background: var(--tech-bg-light);
   display: flex;
   justify-content: center;
 }
@@ -408,7 +413,7 @@ onMounted(() => {
   position: absolute;
   top: 16px;
   right: 16px;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(37, 99, 235, 0.9);
   backdrop-filter: blur(8px);
   padding: 6px 14px;
   border-radius: 20px;
@@ -421,7 +426,7 @@ onMounted(() => {
 }
 
 .zoom-icon {
-  color: white;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
 }
@@ -430,21 +435,20 @@ onMounted(() => {
   padding: 14px 20px;
   font-size: 14px;
   font-weight: 700;
-  color: #e5e0f0;
-  background: #1a1726;
+  color: var(--tech-text-primary);
+  background: var(--tech-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-
 .empty-gallery-box {
-  background: white;
-  border: 2px dashed #e2daec;
+  background: var(--tech-surface);
+  border: 2px dashed rgba(126, 174, 219, 0.22);
   border-radius: 16px;
   padding: 40px;
   text-align: center;
-  color: #8b8398;
+  color: var(--tech-text-muted);
 }
 
 .empty-icon {
@@ -465,7 +469,57 @@ onMounted(() => {
   max-height: 70vh;
   object-fit: contain;
   border-radius: 8px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
 }
 
+/* 📱 Mobile Responsive Adaptation for Live Page */
+@media (max-width: 768px) {
+  .header-container {
+    height: 60px;
+    padding: 0 16px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .nav-links {
+    gap: 10px;
+  }
+  .live-main-content {
+    margin: 16px auto;
+    padding: 0 12px 40px;
+    gap: 24px;
+  }
+  .live-hero-card {
+    padding: 24px 16px;
+    border-radius: 18px;
+    gap: 14px;
+  }
+  .live-title {
+    font-size: 22px;
+  }
+  .speaker-info {
+    font-size: 14px;
+  }
+  .live-description {
+    font-size: 13px;
+  }
+  .hero-actions {
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+  }
+  .action-btn {
+    width: 100%;
+  }
+  .section-title-wrapper h2 {
+    font-size: 18px;
+  }
+  .section-title-wrapper p {
+    font-size: 12px;
+  }
+  .card-caption {
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+}
 </style>

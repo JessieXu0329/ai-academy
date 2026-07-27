@@ -94,7 +94,7 @@ onMounted(async () => {
       <aside class="admin-sidebar">
         <!-- Logo Header -->
         <div class="sidebar-logo">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#6328bd" stroke-width="2.5" class="logo-icon">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#00f2fe" stroke-width="2.5" class="logo-icon">
             <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
             <path d="M6 12v5c0 2 2.5 3 6 3s6-1 6-3v-5"/>
           </svg>
@@ -278,8 +278,9 @@ onMounted(async () => {
 <style scoped>
 .admin-container {
   min-height: 100vh;
-  background: #fbf9fd;
+  background: var(--tech-bg-light);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--tech-text-primary);
 }
 
 /* Login screen styling */
@@ -287,23 +288,23 @@ onMounted(async () => {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: #f6f3fa;
+  background: var(--tech-bg-light);
 }
 
 .admin-login-card {
   width: min(400px, calc(100% - 48px));
   padding: 44px 36px;
-  background: white;
+  background: var(--tech-surface);
   border-radius: 20px;
-  box-shadow: 0 10px 40px rgba(99, 40, 189, 0.05);
-  border: 1px solid rgba(99, 40, 189, 0.08);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(126, 174, 219, 0.20);
 }
 
 .admin-login-card h1 {
   margin: 0 0 28px;
   font-size: 26px;
   text-align: center;
-  color: #6328bd;
+  color: var(--tech-primary-light);
   font-weight: 800;
 }
 
@@ -316,8 +317,8 @@ onMounted(async () => {
 /* Sidebar Styling */
 .admin-sidebar {
   width: 260px;
-  background: white;
-  border-right: 1px solid #e5e2e9;
+  background: var(--tech-surface);
+  border-right: 1px solid rgba(126, 174, 219, 0.20);
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -332,7 +333,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  border-bottom: 1px solid #f5f2fa;
+  border-bottom: 1px solid rgba(126, 174, 219, 0.18);
 }
 
 .logo-icon {
@@ -347,13 +348,13 @@ onMounted(async () => {
 .logo-title {
   font-size: 18px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   line-height: 1.2;
 }
 
 .logo-subtitle {
   font-size: 12px;
-  color: #8c8594;
+  color: var(--tech-text-muted);
   font-weight: 600;
   margin-top: 1px;
 }
@@ -373,7 +374,7 @@ onMounted(async () => {
   gap: 12px;
   padding: 12px 20px;
   border-radius: 12px;
-  color: #5a5463;
+  color: var(--tech-text-muted);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -387,8 +388,8 @@ onMounted(async () => {
 }
 
 .menu-item:hover {
-  background: #f7f5fb;
-  color: #6328bd;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--tech-primary-light);
 }
 
 .menu-item:hover .menu-icon {
@@ -396,8 +397,8 @@ onMounted(async () => {
 }
 
 .menu-item.active {
-  background: #f0e6ff;
-  color: #6328bd;
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--tech-primary-light);
 }
 
 .menu-item.active::before {
@@ -407,13 +408,13 @@ onMounted(async () => {
   top: 12px;
   bottom: 12px;
   width: 4px;
-  background: #6328bd;
+  background: #2563eb;
   border-radius: 0 4px 4px 0;
 }
 
 .sidebar-footer {
   padding: 16px;
-  border-top: 1px solid #f5f2fa;
+  border-top: 1px solid rgba(126, 174, 219, 0.18);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -424,12 +425,12 @@ onMounted(async () => {
 }
 
 .logout-item {
-  color: #e53e3e;
+  color: #ef4444;
 }
 
 .logout-item:hover {
-  background: #fff5f5;
-  color: #e53e3e;
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
 }
 
 /* Content Area */
@@ -438,13 +439,13 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: #fbf9fd;
+  background: var(--tech-bg-light);
 }
 
 .admin-navbar {
   height: 60px;
-  background: white;
-  border-bottom: 1px solid #e5e2e9;
+  background: var(--tech-surface);
+  border-bottom: 1px solid rgba(126, 174, 219, 0.18);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -470,11 +471,11 @@ onMounted(async () => {
 
 /* Settings view tab header overrides */
 .settings-tabs {
-  background: white;
-  border: 1px solid rgba(229, 226, 232, 0.6);
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.18);
   border-radius: 20px;
   padding: 24px;
-  box-shadow: 0 4px 20px rgba(99, 40, 189, 0.02);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 
 /* Transitions */
@@ -491,13 +492,13 @@ onMounted(async () => {
 .panel-header h2 {
   font-size: 28px;
   font-weight: 800;
-  color: #1a1523;
+  color: var(--tech-text-primary);
   margin: 0 0 6px 0;
 }
 
 .subtitle {
   font-size: 14px;
-  color: #7c7685;
+  color: var(--tech-text-muted);
   margin: 0;
 }
 </style>
