@@ -121,6 +121,10 @@ export const adminApi = {
   updateTutorial: (id: string, data: any) => backendApi.put(`/api/admin/tutorials/${id}`, data),
   deleteTutorial: (id: string) => backendApi.delete(`/api/admin/tutorials/${id}`),
 
+  listSceneGallery: () => backendApi.get('/api/admin/scene-gallery'),
+  updateSceneGallery: (images: Array<{ id: string; title: string; url: string; sortOrder?: number }>) =>
+    backendApi.put('/api/admin/scene-gallery', { images }),
+
   // Stats & Users
   getDashboardStats: () => backendApi.get('/api/admin/dashboard-stats'),
   listUsers: () => backendApi.get('/api/admin/users'),
@@ -153,6 +157,20 @@ export const adminApi = {
       },
     })
   },
+  uploadAudio: (file: File, onProgress?: (pct: number) => void) => {
+    const fd = new FormData()
+    fd.append('audio', file)
+    return backendApi.post('/api/upload/audio', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (e) => {
+        if (onProgress && e.total) onProgress(Math.round((e.loaded * 100) / e.total))
+      },
+    })
+  },
+
+  listPodcasts: () => backendApi.get('/api/admin/podcasts'),
+  updatePodcasts: (podcasts: Array<{ id: string; title: string; description: string; audioUrl: string; createdAt?: string; sortOrder?: number }>) =>
+    backendApi.put('/api/admin/podcasts', { podcasts }),
 
   // Live Settings
   getLiveSettings: () => backendApi.get('/api/admin/live-settings'),
@@ -166,6 +184,14 @@ export const adminApi = {
 // ─── Live Settings API (Public) ────────────────────────────────
 export const liveApi = {
   getSettings: () => backendApi.get('/api/live-settings'),
+}
+
+export const sceneGalleryApi = {
+  list: () => backendApi.get('/api/scene-gallery'),
+}
+
+export const podcastApi = {
+  list: () => backendApi.get('/api/podcasts'),
 }
 
 

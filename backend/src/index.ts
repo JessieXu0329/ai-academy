@@ -89,6 +89,30 @@ app.get('/api/live-settings', (_req, res) => {
   }
 })
 
+app.get('/api/scene-gallery', (_req, res) => {
+  const fs = require('fs')
+  const galleryFilePath = path.resolve(__dirname, '../uploads/scene_gallery.json')
+  try {
+    if (!fs.existsSync(galleryFilePath)) return res.status(200).json([])
+    const data = JSON.parse(fs.readFileSync(galleryFilePath, 'utf-8'))
+    return res.status(200).json(Array.isArray(data) ? data : [])
+  } catch {
+    return res.status(200).json([])
+  }
+})
+
+app.get('/api/podcasts', (_req, res) => {
+  const fs = require('fs')
+  const podcastsFilePath = path.resolve(__dirname, '../uploads/podcasts.json')
+  try {
+    if (!fs.existsSync(podcastsFilePath)) return res.status(200).json([])
+    const data = JSON.parse(fs.readFileSync(podcastsFilePath, 'utf-8'))
+    return res.status(200).json(Array.isArray(data) ? data : [])
+  } catch {
+    return res.status(200).json([])
+  }
+})
+
 
 // Routes registry
 app.use('/api/auth', authRoutes);

@@ -42,6 +42,20 @@ const videoUpload = multer({
   },
 }).single('video')
 
+// ─── Podcast audio upload (MP3 only, max 200MB) ─────────────
+const audioUpload = multer({
+  storage,
+  limits: { fileSize: 200 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const isMp3 = file.mimetype === 'audio/mpeg' || path.extname(file.originalname).toLowerCase() === '.mp3'
+    if (isMp3) {
+      cb(null, true)
+    } else {
+      cb(new Error('仅支持 MP3 音频文件'))
+    }
+  },
+}).single('audio')
+
 // ─── Multiple images upload (max 10MB per file, max 10 files) ─────────
 const imagesUpload = multer({
   storage,
@@ -97,7 +111,7 @@ function handleMultipleUpload(uploadFn: RequestHandler) {
 router.post('/image', requireAuth, requireAdmin, handleUpload(imageUpload))
 router.post('/images', requireAuth, requireAdmin, handleMultipleUpload(imagesUpload))
 router.post('/video', requireAuth, requireAdmin, handleUpload(videoUpload))
+router.post('/audio', requireAuth, requireAdmin, handleUpload(audioUpload))
 router.post('/avatar', requireAuth, handleUpload(imageUpload))
 
 export default router
-

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { toolCatalog, TOOL_CATEGORIES, type ToolItem } from '../../utils/tools'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { TOOL_CATEGORIES, type ToolItem } from '../../utils/tools'
 import { tagApi } from '../../api/backend'
 
 const dbTools = ref<ToolItem[]>([])
+const route = useRoute()
 
 onMounted(async () => {
+  syncCategoryFromRoute()
   try {
     const { data } = await tagApi.list({ type: 'tool' })
     if (Array.isArray(data) && data.length > 0) {
@@ -29,6 +32,32 @@ const activeCategory = ref('全部')
 const categoryExpanded = ref(true)
 
 const categories = TOOL_CATEGORIES.filter((c) => c.key !== '全部').map((c) => c.key)
+const categoryAliases: Record<string, string[]> = {
+  对话助手: ['对话助手', '对话AI'],
+  AI搜索: ['AI搜索'],
+  智能体: ['智能体'],
+  AI知识库: ['AI知识库'],
+  AI视频: ['AI视频'],
+  视频剪辑: ['视频剪辑', '视频制作'],
+  AI音乐: ['AI音乐'],
+  AI生图: ['AI生图', '图像生成'],
+  AI设计: ['AI设计'],
+  AI编程: ['AI编程'],
+  AI做PPT: ['AI做PPT'],
+  AI数据分析: ['AI数据分析', '数据分析'],
+  AI教辅: ['AI教辅'],
+  AI健康: ['AI健康'],
+  AI数字人: ['AI数字人'],
+  Claw: ['Claw'],
+  海外: ['海外'],
+}
+
+function syncCategoryFromRoute() {
+  const category = typeof route.query.category === 'string' ? route.query.category : ''
+  activeCategory.value = categories.includes(category) ? category : '全部'
+}
+
+watch(() => route.query.category, syncCategoryFromRoute)
 
 function toggleCategoryExpand() {
   categoryExpanded.value = !categoryExpanded.value
@@ -48,13 +77,14 @@ function resetAllFilters() {
 }
 
 const filteredTools = computed(() => {
-  let list = dbTools.value.length > 0 ? dbTools.value : toolCatalog
+  let list = [...dbTools.value]
 
   // 1. Category filter
   if (activeCategory.value !== '全部') {
     list = list.filter((tool) => {
       const cats = (tool.category || '').split(',').filter(Boolean).map((s) => s.trim())
-      return cats.includes(activeCategory.value)
+      const acceptedCategories = categoryAliases[activeCategory.value] || [activeCategory.value]
+      return cats.some((category) => acceptedCategories.includes(category))
     })
   }
 

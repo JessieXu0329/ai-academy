@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { backendApi, liveApi, formatImageUrl } from '../../api/backend'
+import { backendApi, liveApi, formatImageUrl, tagApi } from '../../api/backend'
+import { TOOL_CATEGORIES } from '../../utils/tools'
 
 
 type TagType = 'scene' | 'tool' | 'role'
@@ -20,6 +21,9 @@ const prompt = ref('')
 const tags = ref<Tag[]>([])
 const loading = ref(true)
 const loadError = ref('')
+const knowledgePreview = ref<Array<{ id: string; title: string; description?: string | null }>>([])
+const toolPreview = ref<Array<{ id: string; name: string; description?: string | null; icon?: string | null; category?: string | null }>>([])
+const toolCategories = TOOL_CATEGORIES.filter((category) => category.key !== '全部')
 
 // Live Stream & Offline Workshop Settings
 const liveSettings = ref({
@@ -102,8 +106,26 @@ async function fetchTags() {
   loading.value = false
 }
 
+async function fetchKnowledgePreview() {
+  try {
+    const { data } = await backendApi.get('/api/knowledge')
+    knowledgePreview.value = Array.isArray(data) ? data.slice(0, 6) : []
+  } catch {
+    knowledgePreview.value = []
+  }
+}
+
+async function fetchToolPreview() {
+  try {
+    const { data } = await tagApi.list({ type: 'tool' })
+    toolPreview.value = Array.isArray(data) ? data.slice(0, 9) : []
+  } catch {
+    toolPreview.value = []
+  }
+}
+
 function handleInitialKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Enter' || event.ctrlKey) return
+  if (event.key !== 'Enter' || event.ctrlKey || event.shiftKey) return
   event.preventDefault()
   submitPrompt()
 }
@@ -130,6 +152,8 @@ const scenarioCards = [
 onMounted(() => {
   fetchTags()
   fetchLiveSettings()
+  fetchToolPreview()
+  fetchKnowledgePreview()
 })
 
 </script>
@@ -140,43 +164,27 @@ onMounted(() => {
       <section class="hero-section">
         <div class="hero-container">
           <div class="hero-info">
-            <div class="eyebrow-badge">
-              <span class="badge-dot">●</span> 你的专用智能学习导师
-            </div>
-            <h1>今天想搞定什么？</h1>
-            <p class="subtitle">无论是需要写报告还是处理数据，AI 教练随时为你提供支持。</p>
+            <h1 class="brand-manifesto webfont">
+              <strong>AI应用学堂</strong>
+              <span>陪伴非技术背景伙伴，从「用AI」到「用好AI」，学以致用，做AI创变者！</span>
+            </h1>
             
             <div class="hero-search-box">
-              <img src="../../images/magnifying-glass-svgrepo-com.svg" class="box-search-icon-svg" />
               <n-input
                 v-model:value="prompt"
+                type="textarea"
+                :resizable="false"
                 placeholder="描述你的需求，例如：整理一份 AI 趋势报告..."
                 @keydown="handleInitialKeydown"
               />
-              <button class="box-submit-btn" :disabled="!prompt.trim()" @click="submitPrompt">
-                <span class="arrow-icon">→</span>
-              </button>
+              <div class="hero-search-footer">
+                <span class="search-mode"><span class="search-mode-icon">✦</span> AI 学友</span>
+                <button class="box-submit-btn" :disabled="!prompt.trim()" aria-label="发送" @click="submitPrompt">
+                  <span class="arrow-icon">↑</span>
+                </button>
+              </div>
             </div>
           </div>
-          <div class="hero-image-wrapper">
-            <video
-              v-if="liveSettings.heroVideoUrl"
-              :src="formatImageUrl(liveSettings.heroVideoUrl)"
-              controls
-              autoplay
-              loop
-              muted
-              playsinline
-              webkit-playsinline="true"
-              x5-playsinline="true"
-              x5-video-player-type="h5"
-              preload="metadata"
-              class="hero-video-player"
-            ></video>
-
-            <img v-else src="../../images/hero_illustration.png" alt="AI 学习" class="hero-3d-img" />
-          </div>
-
         </div>
       </section>
 
@@ -255,7 +263,6 @@ onMounted(() => {
           </div>
         </section>
 
-
         <!-- Common Office Scenarios Section -->
         <section class="office-scenarios-section">
           <div class="section-title-wrapper">
@@ -282,6 +289,65 @@ onMounted(() => {
               </div>
             </div>
           </div>
+        </section>
+
+        <section class="home-library-section" aria-labelledby="tool-library-title">
+          <div class="section-title-wrapper library-title-row">
+            <div>
+              <h2 id="tool-library-title">AI 工具库</h2>
+              <p>发现管理员精选的实用 AI 工具</p>
+            </div>
+            <button class="library-more-btn" type="button" @click="router.push('/tools')">查看更多 <span>→</span></button>
+          </div>
+          <div class="tool-category-strip" aria-label="工具分类">
+            <button
+              v-for="category in toolCategories"
+              :key="category.key"
+              class="tool-category-chip"
+              type="button"
+              @click="router.push({ path: '/tools', query: { category: category.key } })"
+            >
+              <span class="tool-category-icon">{{ category.icon }}</span>{{ category.label }}
+            </button>
+          </div>
+          <div v-if="toolPreview.length" class="scenarios-grid tool-preview-grid">
+            <article v-for="tool in toolPreview" :key="tool.id" class="scenario-card tool-preview-card" @click="router.push('/tools')">
+              <div class="scenario-icon-box library-item-icon">
+                <img v-if="tool.icon" :src="formatImageUrl(tool.icon)" :alt="tool.name" />
+                <span v-else>✦</span>
+              </div>
+              <div class="scenario-content">
+                <span class="scenario-name">{{ tool.name }}</span>
+                <span class="scenario-desc">{{ tool.description || '管理员精选 AI 工具' }}</span>
+                <div v-if="tool.category" class="tool-card-categories">
+                  <span v-for="category in tool.category.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 2)" :key="category">{{ category }}</span>
+                </div>
+              </div>
+              <div class="scenario-chevron"><span>&gt;</span></div>
+            </article>
+          </div>
+          <div v-else class="library-empty">管理员暂未上传工具</div>
+        </section>
+
+        <section class="home-library-section knowledge-library-section" aria-labelledby="knowledge-library-title">
+          <div class="section-title-wrapper library-title-row">
+            <div>
+              <h2 id="knowledge-library-title">AI 知识库</h2>
+              <p>阅读管理员整理的 AI 知识与实践内容</p>
+            </div>
+            <button class="library-more-btn" type="button" @click="router.push('/knowledge')">查看更多 <span>→</span></button>
+          </div>
+          <div v-if="knowledgePreview.length" class="scenarios-grid">
+            <article v-for="doc in knowledgePreview" :key="doc.id" class="scenario-card" @click="router.push(`/knowledge/${doc.id}`)">
+              <div class="scenario-icon-box library-item-icon knowledge-icon"><span>⌘</span></div>
+              <div class="scenario-content">
+                <span class="scenario-name">{{ doc.title }}</span>
+                <span class="scenario-desc">{{ doc.description || '查看完整知识内容与实践方法' }}</span>
+              </div>
+              <div class="scenario-chevron"><span>&gt;</span></div>
+            </article>
+          </div>
+          <div v-else class="library-empty">管理员暂未上传知识内容</div>
         </section>
       </main>
 
@@ -364,6 +430,20 @@ onMounted(() => {
 
 
 <style scoped>
+@font-face {
+  font-family: "Source Han Sans Heavy";
+  font-weight: 900;
+  src: url("//at.alicdn.com/wf/webfont/oXzOhubSQzvz/v8CGGa4gAhtd.woff2") format("woff2"),
+       url("//at.alicdn.com/wf/webfont/oXzOhubSQzvz/8jJ8exC28mZm.woff") format("woff");
+  font-variation-settings: normal;
+  font-display: swap;
+}
+
+.webfont {
+  font-family: "Source Han Sans Heavy", "Source Han Sans SC", "Noto Sans CJK SC", sans-serif;
+  font-variation-settings: normal;
+}
+
 :global(*) { box-sizing: border-box; }
 :global(body) { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif; color: var(--tech-text-primary); background: var(--tech-bg-light); }
 
@@ -427,23 +507,45 @@ onMounted(() => {
     radial-gradient(ellipse at 50% 0%, rgba(59, 130, 246, 0.08) 0%, transparent 60%),
     radial-gradient(ellipse at 80% 60%, rgba(37, 99, 235, 0.05) 0%, transparent 40%),
     var(--tech-bg-light);
-  padding: 60px 0;
+  padding: 38px 0 60px;
   border-bottom: 1px solid rgba(126, 174, 219, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+.hero-section::before {
+  content: '';
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  right: -180px;
+  top: -260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(66, 165, 255, 0.16), transparent 68%);
+  pointer-events: none;
+}
+.hero-section::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(66, 165, 255, 0.42), rgba(34, 211, 238, 0.26), transparent);
+  pointer-events: none;
 }
 .hero-container {
-  max-width: 1360px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 0 40px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 48px;
+  position: relative;
+  z-index: 1;
 }
 
 .hero-info {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
 }
 .eyebrow-badge {
   display: inline-flex;
@@ -474,6 +576,7 @@ onMounted(() => {
   color: var(--tech-text-primary);
   margin: 0 0 16px 0;
   letter-spacing: -0.5px;
+  text-shadow: 0 8px 32px rgba(66, 165, 255, 0.16);
 }
 .hero-info .subtitle {
   font-size: 16px;
@@ -481,22 +584,47 @@ onMounted(() => {
   margin: 0 0 32px 0;
   line-height: 1.6;
 }
+.hero-info h1.brand-manifesto {
+  max-width: 1360px;
+  margin: 0 0 34px;
+  padding: 0;
+  color: var(--tech-text-primary);
+  font-size: 36px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.brand-manifesto strong {
+  display: block;
+  color: #71bdff;
+  font-size: 92px;
+  font-weight: 800;
+  text-shadow: 0 0 28px rgba(66, 165, 255, 0.28);
+}
+.brand-manifesto span {
+  display: block;
+  max-width: none;
+  margin: 12px auto 0;
+  font-size: 30px;
+  white-space: nowrap;
+}
 .hero-search-box {
-  width: min(540px, 100%);
-  height: 56px;
-  background: var(--tech-surface);
-  border: 1px solid rgba(126, 174, 219, 0.22);
-  border-radius: 28px;
+  width: min(880px, 100%);
+  height: 164px;
+  background: linear-gradient(145deg, rgba(20, 37, 66, 0.98), rgba(17, 32, 56, 0.98));
+  border: 1px solid rgba(126, 174, 219, 0.28);
+  border-radius: 18px;
   display: flex;
-  align-items: center;
-  padding: 4px 6px 4px 20px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 16px 42px rgba(3, 25, 56, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.03);
   backdrop-filter: blur(10px);
   transition: border-color 0.25s, box-shadow 0.25s;
 }
 .hero-search-box:focus-within {
   border-color: var(--tech-primary-light);
-  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 18px 48px rgba(3, 25, 56, 0.34), 0 0 0 3px rgba(66, 165, 255, 0.1);
 }
 .box-search-icon {
   font-size: 18px;
@@ -505,19 +633,52 @@ onMounted(() => {
 }
 .hero-search-box :deep(.n-input) {
   flex: 1;
+  width: 100%;
+  min-height: 0;
   --n-border: none !important;
   --n-border-hover: none !important;
   --n-border-focus: none !important;
   --n-box-shadow-focus: none !important;
-  font-size: 15px;
+  font-size: 18px;
   background-color: transparent !important;
   --n-placeholder-color: var(--tech-text-muted) !important;
   color: var(--tech-text-primary) !important;
 }
+.hero-search-box :deep(.n-input-wrapper) {
+  padding: 0 !important;
+}
+.hero-search-box :deep(.n-input__textarea) {
+  height: 100%;
+}
+.hero-search-box :deep(.n-input__textarea-el),
+.hero-search-box :deep(.n-input__placeholder) {
+  padding: 22px 24px 10px !important;
+  line-height: 1.6;
+}
+.hero-search-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 58px;
+  width: 100%;
+  padding: 8px 10px 10px 22px;
+}
+.search-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tech-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.search-mode-icon {
+  color: var(--tech-accent);
+  font-size: 16px;
+}
 .box-submit-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
   background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
   border: none;
   color: white;
@@ -548,6 +709,7 @@ onMounted(() => {
   justify-content: center;
   align-items: center;
   position: relative;
+  filter: drop-shadow(0 24px 34px rgba(3, 25, 56, 0.28));
 }
 .hero-3d-img {
   max-width: 520px;
@@ -609,6 +771,7 @@ onMounted(() => {
   backdrop-filter: blur(12px);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
+  min-height: 246px;
 }
 .highlight-card:hover {
   transform: translateY(-3px);
@@ -717,6 +880,7 @@ onMounted(() => {
   font-weight: 700;
   color: var(--tech-text-primary);
   margin: 0 0 6px 0;
+  letter-spacing: 0.2px;
 }
 .section-title-wrapper p {
   font-size: 14px;
@@ -789,6 +953,216 @@ onMounted(() => {
 .scenario-card:hover .scenario-chevron {
   transform: translateX(3px);
   color: var(--tech-primary-light);
+}
+
+.home-library-section {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid rgba(126, 174, 219, 0.16);
+}
+.knowledge-library-section { margin-top: 48px; }
+.library-title-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.library-item-icon {
+  color: #eff9ff;
+  font-size: 18px;
+  overflow: hidden;
+}
+.library-item-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tool-category-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -6px 0 20px;
+}
+.tool-category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  color: #9dd7ff;
+  background: rgba(66, 165, 255, 0.08);
+  border: 1px solid rgba(113, 189, 255, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.tool-category-chip:hover {
+  color: #e8f7ff;
+  background: rgba(66, 165, 255, 0.18);
+  border-color: rgba(113, 189, 255, 0.46);
+  transform: translateY(-1px);
+}
+.tool-category-icon {
+  font-size: 13px;
+}
+.tool-preview-grid {
+  align-items: stretch;
+}
+.tool-preview-card {
+  align-items: flex-start;
+  min-height: 132px;
+}
+.tool-preview-card .scenario-content {
+  align-self: stretch;
+}
+.tool-preview-card .scenario-desc {
+  min-height: 34px;
+}
+.tool-card-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.tool-card-categories span {
+  padding: 3px 7px;
+  color: var(--tech-text-secondary);
+  background: rgba(126, 174, 219, 0.08);
+  border: 1px solid rgba(126, 174, 219, 0.14);
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.library-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+.library-kicker {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--tech-accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+.library-section-heading h2 {
+  margin: 0 0 6px;
+  color: var(--tech-text-primary);
+  font-size: 24px;
+  letter-spacing: .2px;
+}
+.library-section-heading p {
+  margin: 0;
+  color: var(--tech-text-muted);
+  font-size: 14px;
+}
+.library-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 9px 14px;
+  color: var(--tech-primary-light);
+  background: rgba(66, 165, 255, 0.08);
+  border: 1px solid rgba(66, 165, 255, 0.24);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+.library-more-btn span { transition: transform 180ms ease; }
+.library-more-btn:hover { background: rgba(66, 165, 255, 0.16); border-color: rgba(113, 189, 255, 0.52); }
+.library-more-btn:hover span { transform: translateX(3px); }
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.library-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 126px;
+  padding: 18px;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(20, 37, 66, .96), rgba(23, 43, 73, .8));
+  border: 1px solid var(--tech-card-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+.library-card::before {
+  content: '';
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  right: -48px;
+  bottom: -60px;
+  border-radius: 50%;
+  background: rgba(66, 165, 255, .13);
+  filter: blur(8px);
+  transition: transform 220ms ease;
+}
+.library-card:hover { transform: translateY(-4px); border-color: rgba(113, 189, 255, .48); box-shadow: 0 16px 30px rgba(3, 25, 56, .28); }
+.library-card:hover::before { transform: scale(1.8); }
+.library-card-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  color: #eaf7ff;
+  background: linear-gradient(145deg, #257fcb, #175e9e);
+  border: 1px solid rgba(113, 189, 255, .34);
+  border-radius: 9px;
+  font-size: 17px;
+}
+.knowledge-icon { background: linear-gradient(145deg, #087f9a, #155e8a); }
+.library-card-body { min-width: 0; padding-right: 12px; }
+.library-card-body h3 {
+  margin: 1px 0 7px;
+  color: var(--tech-text-primary);
+  font-size: 15px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.library-card-body p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--tech-text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.library-card-arrow {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  color: var(--tech-text-muted);
+  font-size: 16px;
+  transition: color 180ms ease, transform 180ms ease;
+}
+.library-card:hover .library-card-arrow { color: var(--tech-primary-light); transform: translate(2px, -2px); }
+.library-empty {
+  padding: 22px;
+  color: var(--tech-text-muted);
+  background: var(--tech-surface);
+  border: 1px dashed var(--tech-card-border);
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
 }
 
 /* SVG Icon Styles - Pure White Icons */
@@ -880,6 +1254,12 @@ onMounted(() => {
   .card-3d-img {
     max-height: 100px;
   }
+  .home-library-section { margin-top: 44px; padding-top: 24px; }
+  .library-section-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .library-section-heading h2 { font-size: 21px; }
+  .library-more-btn { align-self: flex-start; }
+  .library-grid { grid-template-columns: 1fr; gap: 12px; }
+  .library-card { min-height: 108px; padding: 16px; }
 }
 
 /* Chat Interface Styles */
@@ -1499,6 +1879,9 @@ onMounted(() => {
 
 /* 📱 Mobile Responsive Adaptation (手机比例响应式适配) */
 @media (max-width: 900px) {
+  .brand-manifesto span {
+    white-space: normal;
+  }
   .hero-container {
     grid-template-columns: 1fr;
     gap: 32px;
@@ -1517,6 +1900,17 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
+  .hero-info h1.brand-manifesto {
+    margin-bottom: 24px;
+    font-size: 22px;
+    line-height: 1.5;
+  }
+  .brand-manifesto strong {
+    font-size: 42px;
+  }
+  .library-title-row {
+    align-items: flex-start;
+  }
   .nav {
     height: 60px;
     padding: 0 16px;
@@ -1528,7 +1922,7 @@ onMounted(() => {
     padding: 24px 16px 60px 16px;
   }
   .hero-section {
-    padding: 32px 0;
+    padding: 48px 0 44px;
   }
   .hero-info h1 {
     font-size: 26px;
@@ -1544,8 +1938,19 @@ onMounted(() => {
     margin-bottom: 16px;
   }
   .hero-search-box {
-    height: 48px;
-    padding: 4px 6px 4px 14px;
+    height: 138px;
+    border-radius: 14px;
+  }
+  .hero-search-box :deep(.n-input) {
+    font-size: 16px;
+  }
+  .hero-search-box :deep(.n-input__textarea-el),
+  .hero-search-box :deep(.n-input__placeholder) {
+    padding: 16px 16px 8px !important;
+  }
+  .hero-search-footer {
+    flex-basis: 52px;
+    padding: 6px 8px 8px 16px;
   }
   .highlight-grid {
     grid-template-columns: 1fr;
@@ -1577,9 +1982,10 @@ onMounted(() => {
 }
 
 @media (max-width: 480px) {
-  .hero-info h1 {
-    font-size: 24px;
+  .hero-info h1.brand-manifesto {
+    font-size: 20px;
   }
+  .brand-manifesto strong { font-size: 42px; }
   .action-btn {
     width: 100%;
   }

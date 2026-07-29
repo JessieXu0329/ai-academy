@@ -4,10 +4,11 @@ import { useRouter } from 'vue-router'
 import { authApi } from '../../api/backend'
 
 import Overview from './Overview.vue'
-import TutorialManage from './TutorialManage.vue'
+import SceneLandingManage from './SceneLandingManage.vue'
 import KnowledgeManage from './KnowledgeManage.vue'
 import TagManage from './TagManage.vue'
 import LiveManage from './LiveManage.vue'
+import PodcastManage from './PodcastManage.vue'
 import UserManage from './UserManage.vue'
 import DemandList from './DemandList.vue'
 import FeedbackList from './FeedbackList.vue'
@@ -22,7 +23,7 @@ const loginLoading = ref(false)
 const loginError = ref('')
 
 // ─── Dashboard tabs ──────────────────────────────────────────
-const activeTab = ref<'overview' | 'tutorials' | 'tags' | 'live' | 'knowledge' | 'users' | 'settings'>('overview')
+const activeTab = ref<'overview' | 'tutorials' | 'tags' | 'live' | 'podcasts' | 'knowledge' | 'users' | 'settings'>('overview')
 
 // ─── Login ───────────────────────────────────────────────────
 async function handleLogin() {
@@ -132,7 +133,7 @@ onMounted(async () => {
               <path d="M20 15v6H6a2 2 0 0 1-2-2"/>
               <path d="M20 3v12c0 1.1-.9 2-2 2H6a2 2 0 0 1-2-2V3c0-1.1.9-2 2-2h12a2 2 0 0 1 2 2z"/>
             </svg>
-            <span>AI教程管理</span>
+            <span>AI场景内容管理</span>
           </div>
 
           <!-- 3. AI工具管理 -->
@@ -160,6 +161,18 @@ onMounted(async () => {
               <path d="M8 21h8M12 17v4"/>
             </svg>
             <span>活动与直播管理</span>
+          </div>
+
+          <div
+            class="menu-item"
+            :class="{ active: activeTab === 'podcasts' }"
+            @click="activeTab = 'podcasts'"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon">
+              <circle cx="12" cy="11" r="3"/>
+              <path d="M8.5 15.5a6 6 0 1 1 7 0M6 18a9 9 0 1 1 12 0M12 14v7"/>
+            </svg>
+            <span>北辰AI播客管理</span>
           </div>
 
           <!-- 5. AI知识库管理 -->
@@ -237,13 +250,15 @@ onMounted(async () => {
               <Overview v-if="activeTab === 'overview'" />
 
               <!-- AI教程管理 -->
-              <TutorialManage v-else-if="activeTab === 'tutorials'" />
+              <SceneLandingManage v-else-if="activeTab === 'tutorials'" />
 
               <!-- AI工具管理 -->
               <TagManage v-else-if="activeTab === 'tags'" />
 
               <!-- 活动与直播管理 -->
               <LiveManage v-else-if="activeTab === 'live'" />
+
+              <PodcastManage v-else-if="activeTab === 'podcasts'" />
 
               <!-- AI知识库管理 -->
               <KnowledgeManage v-else-if="activeTab === 'knowledge'" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../../stores/user'
 
@@ -14,6 +14,7 @@ const activeTab = computed(() => {
   if (path.startsWith('/knowledge')) return 'knowledge'
   if (path === '/browse') return 'scene'
   if (path === '/tools') return 'tools'
+  if (path === '/podcast') return 'podcast'
   if (path === '/coach') return 'coach'
   return ''
 })
@@ -43,6 +44,11 @@ const userMenuOptions = computed(() => {
 })
 
 const showConfirmLogout = ref(false)
+const showMobileMenu = ref(false)
+
+watch(() => route.fullPath, () => {
+  showMobileMenu.value = false
+})
 
 const userDisplayName = computed(() => {
   const u = userStore.user
@@ -78,6 +84,11 @@ function handleLogoutConfirm() {
   userStore.clear()
   showConfirmLogout.value = false
 }
+
+function navigateTo(path: string) {
+  showMobileMenu.value = false
+  router.push(path)
+}
 </script>
 
 <template>
@@ -86,18 +97,17 @@ function handleLogoutConfirm() {
       <div class="nav-left">
         <div class="brand" @click="router.push('/')">
           <div class="brand-icon-box">
-            <svg class="logo-icon" viewBox="0 0 24 24" width="22" height="22">
-              <path fill="#ffffff" d="M12 3L1 9l11 6l9-4.91V17h2V9L12 3z M5.47 18.5C6.73 20 8.53 21 12 21s5.27-1 6.53-2.5c-.26-.91-1.04-1.5-2.03-1.5H7.5c-.99 0-1.77.59-2.03 1.5z"/>
-            </svg>
+            <img class="logo-icon" src="../../images/logo.png" alt="AI 学堂" />
           </div>
           <span>AI 学堂</span>
         </div>
         <div class="nav-menu">
           <n-button text class="nav-tab" :class="{ active: activeTab === 'home' }" @click="router.push('/')">首页</n-button>
-          <n-button text class="nav-tab" :class="{ active: activeTab === 'scene' }" @click="router.push('/browse?type=scene')">AI 教程库</n-button>
-          <n-button text class="nav-tab" :class="{ active: activeTab === 'tools' }" @click="router.push('/tools')">AI 工具库</n-button>
-          <n-button text class="nav-tab" :class="{ active: activeTab === 'coach' }" @click="router.push('/coach')">AI 教练场</n-button>
+          <n-button text class="nav-tab" :class="{ active: activeTab === 'scene' }" @click="router.push('/browse?type=scene')">AI 场景落地空间</n-button>
           <n-button text class="nav-tab" :class="{ active: activeTab === 'knowledge' }" @click="router.push('/knowledge')">AI 知识库</n-button>
+          <n-button text class="nav-tab" :class="{ active: activeTab === 'tools' }" @click="router.push('/tools')">AI 工具库</n-button>
+          <n-button text class="nav-tab" :class="{ active: activeTab === 'podcast' }" @click="router.push('/podcast')">北辰AI播客</n-button>
+          <n-button text class="nav-tab" :class="{ active: activeTab === 'coach' }" @click="router.push('/coach')">AI 学友</n-button>
         </div>
       </div>
 
@@ -137,8 +147,25 @@ function handleLogoutConfirm() {
           />
         </div>
         <n-button v-else type="primary" round class="login-button" @click="userStore.openLogin()">登录</n-button>
+        <button
+          class="mobile-menu-toggle"
+          type="button"
+          :aria-expanded="showMobileMenu"
+          aria-label="打开导航菜单"
+          @click="showMobileMenu = !showMobileMenu"
+        >
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </nav>
+    <div v-if="showMobileMenu" class="mobile-menu-panel">
+      <button :class="{ active: activeTab === 'home' }" @click="navigateTo('/')">首页</button>
+      <button :class="{ active: activeTab === 'scene' }" @click="navigateTo('/browse?type=scene')">AI 场景落地空间</button>
+      <button :class="{ active: activeTab === 'knowledge' }" @click="navigateTo('/knowledge')">AI 知识库</button>
+      <button :class="{ active: activeTab === 'tools' }" @click="navigateTo('/tools')">AI 工具库</button>
+      <button :class="{ active: activeTab === 'podcast' }" @click="navigateTo('/podcast')">北辰AI播客</button>
+      <button :class="{ active: activeTab === 'coach' }" @click="navigateTo('/coach')">AI 学友</button>
+    </div>
   </header>
 </template>
 
@@ -191,10 +218,10 @@ function handleLogoutConfirm() {
 }
 
 .brand-icon-box {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -202,13 +229,15 @@ function handleLogoutConfirm() {
 }
 
 .logo-icon {
-  color: #ffffff;
-  fill: #ffffff;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 7px;
 }
 
 .nav-menu {
   display: flex;
-  gap: 28px;
+  gap: 20px;
 }
 
 .nav-tab {
@@ -244,6 +273,11 @@ function handleLogoutConfirm() {
 
 .nav-right {
   gap: 16px;
+}
+
+.mobile-menu-toggle,
+.mobile-menu-panel {
+  display: none;
 }
 
 .login-button {
@@ -342,10 +376,78 @@ function handleLogoutConfirm() {
 }
 
 @media (max-width: 640px) {
+  .main-header,
+  .nav {
+    height: 60px;
+  }
   .nav {
     padding: 0 16px;
   }
   .nav-menu {
+    display: none;
+  }
+  .nav-right {
+    gap: 10px;
+  }
+  .login-button {
+    min-width: 68px;
+    height: 36px;
+  }
+  .mobile-menu-toggle {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    color: var(--tech-text-primary);
+    background: rgba(66, 165, 255, 0.08);
+    border: 1px solid rgba(113, 189, 255, 0.24);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .mobile-menu-toggle span {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 2px;
+  }
+  .mobile-menu-panel {
+    position: absolute;
+    top: 60px;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 16px 16px;
+    background: rgba(16, 29, 51, 0.98);
+    border-bottom: 1px solid rgba(113, 189, 255, 0.22);
+    box-shadow: 0 18px 30px rgba(3, 17, 35, 0.34);
+    backdrop-filter: blur(16px);
+  }
+  .mobile-menu-panel button {
+    min-height: 44px;
+    padding: 10px 12px;
+    color: var(--tech-text-secondary);
+    background: rgba(126, 174, 219, 0.06);
+    border: 1px solid rgba(126, 174, 219, 0.12);
+    border-radius: 7px;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .mobile-menu-panel button.active {
+    color: #eaf7ff;
+    background: rgba(66, 165, 255, 0.16);
+    border-color: rgba(113, 189, 255, 0.38);
+  }
+  .vip-center-btn,
+  .user-nickname {
     display: none;
   }
 }

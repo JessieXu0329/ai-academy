@@ -2,7 +2,7 @@
 import type { CoachMessage } from '../../api/types'
 defineProps<{ messages: CoachMessage[]; loading?: boolean }>()
 </script>
-<template><section class="coach-chat"><div v-for="(message,index) in messages" :key="index" :class="['message',message.sender]">{{ message.text }}</div><div v-if="loading" class="thinking">⚡ AI 教练正在实时检索分析中...</div></section></template>
+<template><section class="coach-chat"><div v-for="(message,index) in messages" :key="index" :class="['message',message.sender]">{{ message.text }}</div><div v-if="loading" class="thinking">⚡ AI 学友正在实时检索分析中...</div></section></template>
 <style scoped>
 .coach-chat{display:flex;flex-direction:column;gap:12px}
 .message{max-width:82%;padding:12px 16px;border-radius:10px;line-height:1.6;font-size:14px}

@@ -171,7 +171,7 @@ function handleClose() {
           <div class="privilege-item">
             <span class="privilege-icon">🤖</span>
             <div>
-              <strong>专属 AI 教练随问随答</strong>
+              <strong>专属 AI 学友随问随答</strong>
               <p>提效疑问随时在线诊断解答</p>
             </div>
           </div>

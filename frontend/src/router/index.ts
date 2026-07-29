@@ -8,6 +8,7 @@ const router = createRouter({
     { path: '/tools', name: 'tools', component: () => import('../views/Tools/index.vue') },
     { path: '/path', name: 'path', component: () => import('../views/Path/index.vue') },
     { path: '/live', name: 'live', component: () => import('../views/Live/index.vue') },
+    { path: '/podcast', name: 'podcast', component: () => import('../views/Podcast/index.vue') },
     {
       path: '/browse',
       name: 'browse',

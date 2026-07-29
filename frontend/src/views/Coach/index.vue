@@ -498,7 +498,7 @@ onMounted(() => {
               <div class="welcome-logo-bg">
                 <span class="welcome-logo-text">C</span>
               </div>
-              <h2 class="welcome-title">AI 教练场</h2>
+              <h2 class="welcome-title">AI 学友</h2>
               <p class="welcome-subtitle">你的专属 AI 对话学习与实战演练教练</p>
               <div class="welcome-card">
                 <p class="welcome-desc">请在下方输入你想要学习的 AI 场景或选择文件/图片上传，教练将为你进行针对性的模拟与指导。</p>

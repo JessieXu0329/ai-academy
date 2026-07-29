@@ -2,8 +2,73 @@ import { Router, Response } from 'express'
 import { requireAuth, requireAdmin } from '../middleware/auth'
 import { AuthenticatedRequest } from '../types'
 import prisma from '../services/prisma'
+import fs from 'fs'
+import path from 'path'
 
 const router = Router()
+const sceneGalleryFilePath = path.resolve(__dirname, '../../uploads/scene_gallery.json')
+const podcastsFilePath = path.resolve(__dirname, '../../uploads/podcasts.json')
+
+router.get('/podcasts', requireAuth, requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (!fs.existsSync(podcastsFilePath)) return res.status(200).json([])
+    const data = JSON.parse(fs.readFileSync(podcastsFilePath, 'utf-8'))
+    return res.status(200).json(Array.isArray(data) ? data : [])
+  } catch {
+    return res.status(200).json([])
+  }
+})
+
+router.put('/podcasts', requireAuth, requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  const podcasts = Array.isArray(req.body?.podcasts) ? req.body.podcasts : null
+  if (!podcasts) return res.status(400).json({ error: '播客列表格式错误' })
+
+  const now = new Date().toISOString()
+  const normalized = podcasts.map((item: any, index: number) => ({
+    id: String(item.id || `${Date.now()}-${index}`),
+    title: String(item.title || '').trim(),
+    description: String(item.description || '').trim(),
+    audioUrl: String(item.audioUrl || '').trim(),
+    createdAt: String(item.createdAt || now),
+    sortOrder: index,
+  })).filter((item: any) => item.title && item.audioUrl)
+
+  try {
+    fs.mkdirSync(path.dirname(podcastsFilePath), { recursive: true })
+    fs.writeFileSync(podcastsFilePath, JSON.stringify(normalized, null, 2), 'utf-8')
+    return res.status(200).json(normalized)
+  } catch {
+    return res.status(500).json({ error: '播客内容保存失败' })
+  }
+})
+
+router.get('/scene-gallery', requireAuth, requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (!fs.existsSync(sceneGalleryFilePath)) return res.status(200).json([])
+    const data = JSON.parse(fs.readFileSync(sceneGalleryFilePath, 'utf-8'))
+    return res.status(200).json(Array.isArray(data) ? data : [])
+  } catch {
+    return res.status(200).json([])
+  }
+})
+
+router.put('/scene-gallery', requireAuth, requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  const images = Array.isArray(req.body?.images) ? req.body.images : null
+  if (!images) return res.status(400).json({ error: '图片列表格式错误' })
+  const normalized = images.map((item: any, index: number) => ({
+    id: String(item.id || `${Date.now()}-${index}`),
+    title: String(item.title || ''),
+    url: String(item.url || ''),
+    sortOrder: index,
+  })).filter((item: any) => item.url)
+  try {
+    fs.mkdirSync(path.dirname(sceneGalleryFilePath), { recursive: true })
+    fs.writeFileSync(sceneGalleryFilePath, JSON.stringify(normalized, null, 2), 'utf-8')
+    return res.status(200).json(normalized)
+  } catch {
+    return res.status(500).json({ error: '场景图片保存失败' })
+  }
+})
 
 // GET /api/admin/tags — list all tags
 router.get('/tags', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
@@ -399,9 +464,6 @@ router.delete('/knowledge/:id', requireAuth, requireAdmin, async (req: Authentic
 })
 
 // ─── Live & Workshop Settings Persistence ─────────────────────
-import fs from 'fs'
-import path from 'path'
-
 const liveSettingsFilePath = path.resolve(__dirname, '../../uploads/live_settings.json')
 
 const defaultLiveSettings = {
@@ -452,4 +514,3 @@ router.post('/live-settings', requireAuth, requireAdmin, async (req: Authenticat
 })
 
 export default router
-

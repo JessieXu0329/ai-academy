@@ -349,7 +349,7 @@ onMounted(() => {
     <!-- Panel Header -->
     <div class="panel-header">
       <div class="header-left">
-        <h2>AI 教程管理</h2>
+        <h2>AI 场景内容管理</h2>
       </div>
       <div class="header-right" style="display: flex; gap: 12px;">
         <input
@@ -671,7 +671,7 @@ onMounted(() => {
       <div class="media-upload-section">
         <!-- Image Upload -->
         <div class="upload-item">
-          <label>案例封面图上传</label>
+          <label>教程封面图上传</label>
           <div class="upload-controls">
             <input
               ref="createImageInput"
@@ -680,9 +680,9 @@ onMounted(() => {
               hidden
               @change="onFileSelect($event, (f) => uploadFile(f, adminApi.uploadImage, (url) => form.imageUrl = url, (v) => imageUploading = v, (v) => imageProgress = v))"
             />
-            <n-button secondary @click="createImageInput?.click()">选择图片</n-button>
+            <n-button secondary @click="createImageInput?.click()">选择教程封面</n-button>
             <n-progress v-if="imageUploading" type="line" :percentage="imageProgress" style="width: 120px" />
-            <n-image v-if="form.imageUrl" :src="form.imageUrl" width="80" height="56" class="preview-img" />
+            <n-image v-if="form.imageUrl" :src="form.imageUrl" width="80" height="56" object-fit="cover" class="preview-img" />
           </div>
         </div>
 
