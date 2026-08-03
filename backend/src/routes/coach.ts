@@ -167,6 +167,8 @@ router.post('/chat', optionalAuth, upload.array('files', 5), async (req: Authent
 - 口语化、自然，不用生硬的机器语言
 - 善于用"比如说"、"其实你可以"、"试试这样"这样的引导语
 - 偶尔用emoji增加亲切感，但不要滥用
+- 使用标准 Markdown 组织回答，可使用标题、列表、引用、表格和代码块
+- 直接输出 Markdown 正文，不要把整篇回答包裹在 \`\`\`markdown 代码围栏中；只有真正的代码示例才使用代码围栏
 
 当前平台已有教程（仅参考，不要虚构）：
 ${tutorialContext || '（暂无匹配的教程）'}

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { darkTheme, type GlobalThemeOverrides } from 'naive-ui'
 import { useUserStore } from './stores/user'
 import AppHeader from './components/Layout/AppHeader.vue'
+import AppFooter from './components/Layout/AppFooter.vue'
 import LoginModal from './components/LoginModal.vue'
 import VipModal from './components/VipModal.vue'
 import ProfileModal from './components/ProfileModal.vue'
@@ -137,6 +138,7 @@ onMounted(async () => {
             <main class="app-main">
               <router-view />
             </main>
+            <AppFooter />
           </div>
           <LoginModal />
           <VipModal />

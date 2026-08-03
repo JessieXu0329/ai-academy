@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
 
 const router = useRouter()
 const route = useRoute()
@@ -46,6 +48,16 @@ const fileInputRef = ref<HTMLInputElement | null>(null)
 const pendingFiles = ref<UploadedFileItem[]>([])
 const showMobileSidebar = ref(false)
 let activeAbortController: AbortController | null = null
+
+function renderCoachMarkdown(text: string): string {
+  const html = marked.parse(text, {
+    async: false,
+    breaks: true,
+    gfm: true,
+  }) as string
+
+  return DOMPurify.sanitize(html)
+}
 
 // Left panel pagination
 const currentPage = ref(1)
@@ -481,7 +493,22 @@ onMounted(() => {
                   </div>
                 </div>
 
-                <n-spin v-if="msg.status === 'loading' && !msg.text" size="small" class="loading-spin" />
+                <div
+                  v-if="msg.sender === 'coach' && !msg.text && (msg.status === 'loading' || msg.status === 'streaming')"
+                  class="thinking-indicator"
+                  role="status"
+                  aria-live="polite"
+                  aria-label="AI 教练正在思考"
+                >
+                  <span aria-hidden="true"></span>
+                  <span aria-hidden="true"></span>
+                  <span aria-hidden="true"></span>
+                </div>
+                <div
+                  v-else-if="msg.sender === 'coach' && msg.text"
+                  class="message-text markdown-body"
+                  v-html="renderCoachMarkdown(msg.text)"
+                ></div>
                 <p v-else-if="msg.text" class="message-text">{{ msg.text }}</p>
               </div>
 
@@ -973,8 +1000,119 @@ onMounted(() => {
   margin: 0;
   white-space: pre-wrap;
 }
-.loading-spin {
+
+.thinking-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 22px;
+  padding: 2px 0;
+}
+.thinking-indicator span {
+  width: 7px;
+  height: 7px;
+  background: var(--tech-primary-light);
+  border-radius: 50%;
+  animation: coach-thinking-dot 1.2s infinite ease-in-out;
+}
+.thinking-indicator span:nth-child(1) { animation-delay: -0.32s; }
+.thinking-indicator span:nth-child(2) { animation-delay: -0.16s; }
+.thinking-indicator span:nth-child(3) { animation-delay: 0s; }
+
+@keyframes coach-thinking-dot {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translateY(0) scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-5px) scale(1);
+  }
+}
+
+.markdown-body {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.markdown-body :deep(p) {
+  margin: 0 0 10px;
+}
+.markdown-body :deep(p:last-child) {
+  margin-bottom: 0;
+}
+.markdown-body :deep(h1),
+.markdown-body :deep(h2),
+.markdown-body :deep(h3),
+.markdown-body :deep(h4) {
+  margin: 16px 0 8px;
+  color: var(--tech-text-primary);
+  line-height: 1.35;
+}
+.markdown-body :deep(h1:first-child),
+.markdown-body :deep(h2:first-child),
+.markdown-body :deep(h3:first-child),
+.markdown-body :deep(h4:first-child) {
+  margin-top: 0;
+}
+.markdown-body :deep(h1) { font-size: 20px; }
+.markdown-body :deep(h2) { font-size: 18px; }
+.markdown-body :deep(h3) { font-size: 16px; }
+.markdown-body :deep(h4) { font-size: 15px; }
+.markdown-body :deep(ul),
+.markdown-body :deep(ol) {
+  margin: 8px 0 10px;
+  padding-left: 22px;
+}
+.markdown-body :deep(li) {
+  margin: 4px 0;
+}
+.markdown-body :deep(blockquote) {
+  margin: 10px 0;
+  padding: 8px 12px;
+  color: var(--tech-text-secondary);
+  background: rgba(66, 165, 255, 0.08);
+  border-left: 3px solid var(--tech-primary-light);
+}
+.markdown-body :deep(pre) {
+  margin: 10px 0;
+  padding: 12px;
+  overflow-x: auto;
+  background: #0b1729;
+  border: 1px solid rgba(126, 174, 219, 0.2);
+  border-radius: 8px;
+}
+.markdown-body :deep(code) {
+  padding: 2px 5px;
+  color: #b9e5ff;
+  background: rgba(66, 165, 255, 0.12);
+  border-radius: 4px;
+  font-family: "Fira Code", Consolas, monospace;
+  font-size: 0.92em;
+}
+.markdown-body :deep(pre code) {
+  padding: 0;
+  color: #d9ecff;
+  background: transparent;
+}
+.markdown-body :deep(a) {
+  color: var(--tech-primary-light);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.markdown-body :deep(table) {
   display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 10px 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.markdown-body :deep(th),
+.markdown-body :deep(td) {
+  padding: 7px 10px;
+  border: 1px solid rgba(126, 174, 219, 0.25);
+  text-align: left;
 }
 
 /* Attached Files inside Message Bubble */
