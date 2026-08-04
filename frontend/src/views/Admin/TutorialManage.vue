@@ -848,6 +848,7 @@ onMounted(() => {
 .cases-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   text-align: left;
 }
 
@@ -864,6 +865,7 @@ onMounted(() => {
   padding: 18px 24px;
   border-bottom: 1px solid rgba(126, 174, 219, 0.18);
   vertical-align: middle;
+  overflow: hidden;
 }
 
 .cases-table tr:hover td {
@@ -875,6 +877,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 
 .case-icon-box {
@@ -922,10 +925,14 @@ onMounted(() => {
 
 .tag-badge {
   display: inline-block;
+  max-width: 100%;
   padding: 4px 10px;
+  overflow: hidden;
   border-radius: 6px;
   font-size: 11px;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scene-badge {
@@ -947,6 +954,7 @@ onMounted(() => {
   font-size: 13px;
   color: var(--tech-text-muted);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 /* Status dots */
@@ -958,6 +966,7 @@ onMounted(() => {
   border-radius: 20px;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .status-badge.published {
@@ -988,7 +997,8 @@ onMounted(() => {
 .action-cell {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .action-btn {
