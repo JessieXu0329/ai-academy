@@ -1,6 +1,6 @@
 <template>
   <footer class="app-footer">
-    <div>AI 学堂 · 实用 AI 技能学习平台</div>
+    <div>AI应用学堂：让每一个中国人都能享受AI（智能）的陪伴</div>
     <a
       class="filing-link"
       href="https://beian.miit.gov.cn/"
