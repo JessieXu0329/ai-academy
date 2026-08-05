@@ -15,7 +15,8 @@ services:
       - "3000:3000"
     volumes:
       - uploads_data:/app/uploads
-      - ../backend/1748722369_20260805_cert:/run/secrets/wechatpay:ro
+      - ../backend/1748722369_20260805_cert/apiclient_key.pem:/run/secrets/wechatpay/apiclient_key.pem:ro
+      - ../backend/1748722369_20260805_cert/apiclient_cert.pem:/run/secrets/wechatpay/apiclient_cert.pem:ro
       - ../backend/pub_key.pem:/run/secrets/wechatpay/pub_key.pem:ro
     restart: always
 
