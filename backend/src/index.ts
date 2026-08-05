@@ -18,6 +18,7 @@ import uploadRoutes from './routes/upload';
 import knowledgeRoutes from './routes/knowledge';
 import prisma from './services/prisma';
 import { handleTrackEvent } from './middleware/tracking';
+import { closeExpiredOrders, paymentConfigIsReady } from './services/payment';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -28,7 +29,14 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json());
+app.set('trust proxy', 1);
+app.use(express.json({
+  verify: (req: Request & { rawBody?: string }, _res, buffer) => {
+    if (req.originalUrl.startsWith('/api/payment/wechat/')) {
+      req.rawBody = buffer.toString('utf8')
+    }
+  },
+}));
 
 // Static file serving for uploaded files
 app.use('/uploads', express.static(path.join(__dirname, '../uploads'), {
@@ -143,5 +151,11 @@ app.listen(PORT, () => {
   console.log(`========================================`);
   console.log(`  AI Academy backend running on port ${PORT}`);
   console.log(`  Health check: http://localhost:${PORT}/health`);
+  console.log(`  WeChat Pay: ${paymentConfigIsReady() ? 'configured' : 'not configured'}`);
   console.log(`========================================`);
+
+  const closeExpiredTimer = setInterval(() => {
+    void closeExpiredOrders().catch((error) => console.error('Expired payment order sweep failed:', error))
+  }, 60_000)
+  closeExpiredTimer.unref()
 });

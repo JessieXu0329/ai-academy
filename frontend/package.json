@@ -14,12 +14,14 @@
     "marked": "^18.0.6",
     "naive-ui": "^2.44.1",
     "pinia": "^3.0.4",
+    "qrcode": "^1.5.4",
     "vfonts": "^0.0.3",
     "vue": "^3.5.39",
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.0.7",
     "@vue/tsconfig": "^0.9.1",
     "typescript": "~6.0.2",

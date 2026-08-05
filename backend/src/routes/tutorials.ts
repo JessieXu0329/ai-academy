@@ -5,29 +5,6 @@ import { AuthenticatedRequest } from '../types'
 
 const router = Router()
 
-// Free user daily limit tracker (in-memory)
-const freeUserDailyViews: Map<string, { date: string; tutorialIds: Set<string> }> = new Map()
-
-function getTodayString(): string {
-  return new Date().toISOString().split('T')[0]
-}
-
-function checkFreeUserLimit(userId: string, tutorialId: string): boolean {
-  const today = getTodayString()
-  const record = freeUserDailyViews.get(userId)
-
-  if (!record || record.date !== today) {
-    freeUserDailyViews.set(userId, { date: today, tutorialIds: new Set([tutorialId]) })
-    return true
-  }
-
-  if (record.tutorialIds.has(tutorialId)) return true
-  if (record.tutorialIds.size >= 1) return false
-
-  record.tutorialIds.add(tutorialId)
-  return true
-}
-
 // GET /api/tutorials — list tutorials with filters
 router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   const { tag, type, difficulty, q } = req.query
@@ -100,21 +77,32 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
       return res.status(404).json({ error: '未找到该教程或教程已下线' })
     }
 
-    // Check free user limit
-    const isSubscribed = req.user?.isSubscribed === true
-    if (!isSubscribed) {
-      if (!req.user) {
-        return res.status(403).json({
-          error: '请先登录。免费用户每日限看 1 个教程，登录后可解锁今日额度。',
-          requireLogin: true,
-        })
-      }
+    if (!req.user) {
+      return res.status(403).json({
+        error: '请先登录。免费用户可完整观看 3 个不同教程。',
+        requireLogin: true,
+      })
+    }
 
-      if (!checkFreeUserLimit(req.user.userId, tutorialId)) {
-        return res.status(402).json({
-          error: '您已达到今日免费教程观看上限（1个/天）。订阅会员即可解锁全部内容！',
-          limitReached: true,
-        })
+    // 权益必须读取数据库，不能相信可能过期的 JWT 中的会员标记。
+    const user = await prisma.user.findUnique({ where: { id: req.user.userId } })
+    if (!user) return res.status(401).json({ error: '登录用户不存在' })
+    const isSubscribed = user.isSubscribed && (!user.subscriptionExpiresAt || user.subscriptionExpiresAt > new Date())
+
+    if (!isSubscribed) {
+      const existingAccess = await prisma.freeTutorialAccess.findUnique({
+        where: { userId_tutorialId: { userId: user.id, tutorialId } },
+      })
+      if (!existingAccess) {
+        const used = await prisma.freeTutorialAccess.count({ where: { userId: user.id } })
+        if (used >= 3) {
+          return res.status(402).json({
+            error: '您已看完 3 个免费教程，开通年度 VIP 即可解锁全部教程。',
+            limitReached: true,
+            freeLimit: 3,
+          })
+        }
+        await prisma.freeTutorialAccess.create({ data: { userId: user.id, tutorialId } })
       }
     }
 

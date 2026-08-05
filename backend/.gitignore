@@ -10,7 +10,14 @@ dist
 
 # Environment
 .env
+.env.*
+!.env.example
 *.local
+
+# WeChat Pay certificates and keys
+*.pem
+*.p12
+*_cert/
 
 # Logs
 *.log

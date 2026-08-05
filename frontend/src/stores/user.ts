@@ -10,6 +10,7 @@ interface UserInfo {
   role: string
   isSubscribed: boolean
   subscriptionPlan?: string | null
+  subscriptionExpiresAt?: string | null
 }
 
 export const useUserStore = defineStore('user', {

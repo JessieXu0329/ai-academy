@@ -167,13 +167,21 @@ router.post('/admin/login', async (req: Request, res: Response) => {
 
 // GET /api/auth/me — get current user from JWT
 router.get('/me', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const user = await prisma.user.findUnique({
+  let user = await prisma.user.findUnique({
     where: { id: req.user!.userId },
-    select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true },
+    select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true, subscriptionExpiresAt: true },
   })
 
   if (!user) {
     return res.status(404).json({ error: '用户不存在' })
+  }
+
+  if (user.isSubscribed && user.subscriptionExpiresAt && user.subscriptionExpiresAt <= new Date()) {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { isSubscribed: false, subscriptionPlan: null, subscriptionExpiresAt: null, subscribedAt: null },
+      select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true, subscriptionExpiresAt: true },
+    })
   }
 
   return res.status(200).json(user)
@@ -191,7 +199,7 @@ router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res: Respo
         nickname: nickname !== undefined ? nickname : undefined,
         avatar: avatar !== undefined ? avatar : undefined,
       },
-      select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true },
+      select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true, subscriptionExpiresAt: true },
     })
 
     return res.status(200).json(updated)

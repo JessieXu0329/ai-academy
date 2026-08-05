@@ -8,27 +8,73 @@ datasource db {
 }
 
 model User {
-  id               String   @id @default(uuid())
-  username         String?  @unique
-  phone            String?  @unique
-  email            String?  @unique
-  passwordHash     String?  @map("password_hash")
-  nickname         String?
-  avatar           String?
-  role             String   @default("free")
-  isSubscribed     Boolean  @default(false) @map("is_subscribed")
-  subscriptionPlan String?  @map("subscription_plan")
-  subscribedAt     DateTime? @map("subscribed_at")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  id                    String    @id @default(uuid())
+  username              String?   @unique
+  phone                 String?   @unique
+  email                 String?   @unique
+  passwordHash          String?   @map("password_hash")
+  nickname              String?
+  avatar                String?
+  role                  String    @default("free")
+  isSubscribed          Boolean   @default(false) @map("is_subscribed")
+  subscriptionPlan      String?   @map("subscription_plan")
+  subscribedAt          DateTime? @map("subscribed_at")
+  subscriptionExpiresAt DateTime? @map("subscription_expires_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
 
-  questionnaire UserQuestionnaire?
-  refreshTokens RefreshToken[]
-  progress      UserProgress[]
-  feedbacks     TutorialFeedback[]
-  liveQuestions LiveQuestion[]
+  questionnaire        UserQuestionnaire?
+  refreshTokens        RefreshToken[]
+  progress             UserProgress[]
+  feedbacks            TutorialFeedback[]
+  liveQuestions        LiveQuestion[]
+  paymentOrders        PaymentOrder[]
+  freeTutorialAccesses FreeTutorialAccess[]
 
   @@map("users")
+}
+
+model PaymentOrder {
+  id             String    @id @default(uuid())
+  outTradeNo     String    @unique @map("out_trade_no")
+  userId         String    @map("user_id")
+  planType       String    @default("yearly") @map("plan_type")
+  amount         Int
+  status         String    @default("CREATING")
+  codeUrl        String?   @map("code_url")
+  transactionId  String?   @unique @map("transaction_id")
+  notificationId String?   @unique @map("notification_id")
+  expiresAt      DateTime  @map("expires_at")
+  paidAt         DateTime? @map("paid_at")
+  vipStartAt     DateTime? @map("vip_start_at")
+  vipEndAt       DateTime? @map("vip_end_at")
+  refundNo       String?   @unique @map("refund_no")
+  refundId       String?   @unique @map("refund_id")
+  refundStatus   String?   @map("refund_status")
+  refundedAt     DateTime? @map("refunded_at")
+  lastCheckedAt  DateTime? @map("last_checked_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status, expiresAt])
+  @@map("payment_orders")
+}
+
+model FreeTutorialAccess {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  tutorialId String   @map("tutorial_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tutorial Tutorial @relation(fields: [tutorialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tutorialId])
+  @@index([userId, createdAt])
+  @@map("free_tutorial_accesses")
 }
 
 model RefreshToken {
@@ -90,10 +136,11 @@ model Tutorial {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  tags          TutorialTag[]
-  feedbacks     TutorialFeedback[]
-  progress      UserProgress[]
-  liveQuestions LiveQuestion[]
+  tags                 TutorialTag[]
+  feedbacks            TutorialFeedback[]
+  progress             UserProgress[]
+  liveQuestions        LiveQuestion[]
+  freeTutorialAccesses FreeTutorialAccess[]
 
   @@map("tutorials")
 }
@@ -190,10 +237,10 @@ model LiveQuestion {
 }
 
 model DailyFreeView {
-  id         String   @id @default(uuid())
-  userId     String   @map("user_id")
-  date       String
-  viewCount  Int      @default(0) @map("view_count")
+  id        String @id @default(uuid())
+  userId    String @map("user_id")
+  date      String
+  viewCount Int    @default(0) @map("view_count")
 
   @@unique([userId, date])
   @@map("daily_free_views")

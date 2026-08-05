@@ -2,24 +2,39 @@ services:
   postgres:
     image: postgres:15
     environment:
-      POSTGRES_USER: ai_academy
-      POSTGRES_PASSWORD: ai_academy_dev
-      POSTGRES_DB: ai_academy
+      POSTGRES_USER: ${POSTGRES_USER:-ai_academy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_academy}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
   backend:
     build:
       context: ..
       dockerfile: docker/Dockerfile.backend
-    env_file: ../backend/.env
+    env_file:
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ai_academy}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ai_academy}?schema=public
+      WECHAT_PAY_PRIVATE_KEY_PATH: /run/secrets/wechatpay/apiclient_key.pem
+      WECHAT_PAY_MERCHANT_CERT_PATH: /run/secrets/wechatpay/apiclient_cert.pem
+      WECHAT_PAY_PUBLIC_KEY_PATH: /run/secrets/wechatpay/pub_key.pem
     ports:
       - "3000:3000"
+    volumes:
+      - ../backend/1748722369_20260805_cert:/run/secrets/wechatpay:ro
+      - ../backend/pub_key.pem:/run/secrets/wechatpay/pub_key.pem:ro
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

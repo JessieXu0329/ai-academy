@@ -9,4 +9,4 @@ COPY backend/ ./
 RUN npx prisma generate
 RUN ./node_modules/.bin/tsc --skipLibCheck
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma db push && node dist/index.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/index.js"]

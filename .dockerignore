@@ -4,3 +4,9 @@
 .git
 .vscode
 .idea
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/*.pem
+backend/*.p12
+backend/*_cert/

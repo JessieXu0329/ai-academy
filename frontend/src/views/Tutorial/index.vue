@@ -70,6 +70,9 @@ async function fetchTutorial() {
     if (err.response?.data?.requireLogin || err.response?.status === 401) {
       loadError.value = '您需要登录后才能查看此教程'
       userStore.openLogin()
+    } else if (err.response?.data?.limitReached || err.response?.status === 402) {
+      loadError.value = err.response?.data?.error || '免费教程额度已用完，请开通年度 VIP'
+      userStore.openVip()
     } else if (err.response?.status === 404) {
       tutorial.value = null
     } else {

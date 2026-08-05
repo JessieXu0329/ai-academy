@@ -235,17 +235,14 @@ export function coachChatUrl() {
 // ─── Payment API ───────────────────────────────────────────────
 
 export const paymentApi = {
-  checkout: (planType: 'monthly' | 'yearly') =>
-    backendApi.post('/api/payment/checkout', { planType }),
+  createNativeOrder: () =>
+    backendApi.post('/api/payment/native/orders'),
 
-  callback: (orderId: string) =>
-    backendApi.post('/api/payment/callback', { orderId }),
+  getOrderStatus: (orderId: string) =>
+    backendApi.get(`/api/payment/native/orders/${encodeURIComponent(orderId)}`),
 
-  cancelSubscription: () =>
-    backendApi.post('/api/payment/cancel-subscription'),
-
-  resumeSubscription: () =>
-    backendApi.post('/api/payment/resume-subscription'),
+  refund: (orderId: string, reason?: string) =>
+    backendApi.post('/api/payment/refund', { orderId, reason }),
 }
 
 // ─── Tracking ──────────────────────────────────────────────────

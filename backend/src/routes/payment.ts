@@ -1,79 +1,97 @@
-import { Router, Response } from 'express';
-import { requireAuth } from '../middleware/auth';
-import { AuthenticatedRequest } from '../types';
-import { createMockOrder, handleMockPaymentSuccess } from '../services/payment';
+import { Request, Response, Router } from 'express'
+import { requireAdmin, requireAuth } from '../middleware/auth'
+import { AuthenticatedRequest } from '../types'
+import {
+  applyRefundSuccess,
+  createNativeOrder,
+  decryptNotificationResource,
+  getOrderStatus,
+  handlePaymentSuccess,
+  requestRefund,
+  verifyPaymentNotification,
+} from '../services/payment'
 
-const router = Router();
+const router = Router()
 
-// POST /api/payment/checkout - Create a mock prepay subscription order
-router.post('/checkout', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const userId = req.user!.userId;
-  const { planType } = req.body;
+function clientIp(req: Request): string | undefined {
+  const forwarded = req.headers['x-forwarded-for']
+  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0]
+  const ip = (value || req.socket.remoteAddress || '').trim().replace(/^::ffff:/, '')
+  return ip && ip !== '::1' ? ip : undefined
+}
 
-  if (planType !== 'monthly' && planType !== 'yearly') {
-    return res.status(400).json({ error: '无效的订阅计划类型，可选值为 monthly 或 yearly' });
-  }
+function paymentError(res: Response, error: any, fallback: string) {
+  console.error(fallback, error)
+  const message = process.env.NODE_ENV === 'production' ? fallback : (error?.message || fallback)
+  return res.status(500).json({ error: message, code: error?.code })
+}
 
+// 创建年度 VIP Native 支付订单。价格只由后端固定为 1900 分。
+router.post('/native/orders', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const orderDetails = await createMockOrder(userId, planType);
-    return res.status(200).json(orderDetails);
-  } catch (err: any) {
-    console.error('Checkout error:', err);
-    return res.status(500).json({ error: '创建支付订单失败' });
+    const order = await createNativeOrder(req.user!.userId, clientIp(req))
+    return res.status(201).json(order)
+  } catch (error: any) {
+    return paymentError(res, error, '创建微信支付订单失败')
   }
-});
+})
 
-// POST /api/payment/callback - Mock WeChat Pay webhook callback
-router.post('/callback', async (req: Request | any, res: Response) => {
-  const { orderId } = req.body;
-
-  if (!orderId) {
-    return res.status(400).json({ error: '订单 ID 不能为空' });
-  }
-
+// 前端轮询订单状态；后端会按频率限制主动向微信查单。
+router.get('/native/orders/:orderId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const success = await handleMockPaymentSuccess(orderId);
-    if (success) {
-      return res.status(200).json({ return_code: 'SUCCESS', return_msg: 'OK' });
-    } else {
-      return res.status(400).json({ return_code: 'FAIL', return_msg: '订单处理失败' });
+    const order = await getOrderStatus(req.user!.userId, req.params.orderId)
+    if (!order) return res.status(404).json({ error: '支付订单不存在' })
+    return res.status(200).json(order)
+  } catch (error: any) {
+    return paymentError(res, error, '查询微信支付订单失败')
+  }
+})
+
+// 微信支付成功通知（公网 HTTPS 地址，不使用登录态）。
+router.post('/wechat/notify', async (req: Request & { rawBody?: string }, res: Response) => {
+  const rawBody = req.rawBody || JSON.stringify(req.body || {})
+  try {
+    if (!verifyPaymentNotification(req.headers as any, rawBody)) {
+      return res.status(401).json({ code: 'FAIL', message: '签名验证失败' })
     }
-  } catch (err: any) {
-    console.error('Payment callback error:', err);
-    return res.status(500).json({ return_code: 'FAIL', return_msg: '服务器内部错误' });
-  }
-});
+    if (req.body?.event_type !== 'TRANSACTION.SUCCESS') return res.status(204).send()
 
-// POST /api/payment/cancel-subscription - Cancel VIP auto-renewal
-router.post('/cancel-subscription', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const userId = req.user!.userId;
+    const transaction = decryptNotificationResource(req.body.resource)
+    await handlePaymentSuccess(transaction, req.body.id)
+    return res.status(204).send()
+  } catch (error) {
+    console.error('WeChat payment notification error:', error)
+    return res.status(500).json({ code: 'FAIL', message: '回调处理失败' })
+  }
+})
+
+// 微信退款结果通知；仅退款成功后撤销该订单对应的一年 VIP 时长。
+router.post('/wechat/refund-notify', async (req: Request & { rawBody?: string }, res: Response) => {
+  const rawBody = req.rawBody || JSON.stringify(req.body || {})
   try {
-    const prisma = require('../services/prisma').default;
-    await prisma.user.update({
-      where: { id: userId },
-      data: { subscriptionPlan: 'canceled' },
-    });
-    return res.status(200).json({ message: '已成功取消包年自动续费，您的会员服务将在到期后自动停止。' });
-  } catch (err: any) {
-    console.error('Cancel subscription error:', err);
-    return res.status(500).json({ error: '取消自动续费失败' });
+    if (!verifyPaymentNotification(req.headers as any, rawBody)) {
+      return res.status(401).json({ code: 'FAIL', message: '签名验证失败' })
+    }
+    const refund = decryptNotificationResource(req.body.resource)
+    if (req.body?.event_type === 'REFUND.SUCCESS' && refund.refund_status === 'SUCCESS') {
+      await applyRefundSuccess(refund.out_trade_no, refund.out_refund_no, refund.refund_id)
+    }
+    return res.status(204).send()
+  } catch (error) {
+    console.error('WeChat refund notification error:', error)
+    return res.status(500).json({ code: 'FAIL', message: '退款回调处理失败' })
   }
-});
+})
 
-// POST /api/payment/resume-subscription - Resume VIP auto-renewal
-router.post('/resume-subscription', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const userId = req.user!.userId;
+// 管理员退款入口。申请受理后等待退款成功回调再撤销 VIP。
+router.post('/refund', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const { orderId, reason } = req.body || {}
+  if (!orderId) return res.status(400).json({ error: '订单号不能为空' })
   try {
-    const prisma = require('../services/prisma').default;
-    await prisma.user.update({
-      where: { id: userId },
-      data: { subscriptionPlan: 'yearly' },
-    });
-    return res.status(200).json({ message: '已成功恢复包年自动续费！' });
-  } catch (err: any) {
-    console.error('Resume subscription error:', err);
-    return res.status(500).json({ error: '恢复自动续费失败' });
+    return res.status(200).json(await requestRefund(String(orderId), reason ? String(reason) : undefined))
+  } catch (error: any) {
+    return paymentError(res, error, '申请退款失败')
   }
-});
+})
 
-export default router;
+export default router
