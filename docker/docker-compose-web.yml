@@ -8,6 +8,7 @@ services:
       - ../backend/.env
     environment:
       PORT: 3000
+      DATABASE_URL: "postgresql://ai_academy:ai_academy_prod_password_2026!@118.25.144.219:5432/ai_academy"
       WECHAT_PAY_PRIVATE_KEY_PATH: /run/secrets/wechatpay/apiclient_key.pem
       WECHAT_PAY_MERCHANT_CERT_PATH: /run/secrets/wechatpay/apiclient_cert.pem
       WECHAT_PAY_PUBLIC_KEY_PATH: /run/secrets/wechatpay/pub_key.pem
