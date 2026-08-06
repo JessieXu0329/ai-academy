@@ -151,6 +151,7 @@ export const adminApi = {
     const fd = new FormData()
     fd.append('video', file)
     return backendApi.post('/api/upload/video', fd, {
+      timeout: 0,
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: (e) => {
         if (onProgress && e.total) onProgress(Math.round((e.loaded * 100) / e.total))
