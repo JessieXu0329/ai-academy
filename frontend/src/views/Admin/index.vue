@@ -516,4 +516,181 @@ onMounted(async () => {
   color: var(--tech-text-muted);
   margin: 0;
 }
+
+@media (max-width: 1100px) {
+  .admin-sidebar {
+    width: 220px;
+  }
+
+  .sidebar-logo {
+    padding: 0 18px;
+  }
+
+  .sidebar-menu,
+  .sidebar-footer {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .menu-item {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .admin-navbar {
+    padding: 0 24px;
+  }
+
+  .admin-body {
+    padding: 28px 24px;
+  }
+}
+
+@media (max-width: 800px) {
+  .admin-dashboard-layout {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    width: 100%;
+    height: auto;
+    min-height: 58px;
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    border-right: 0;
+    border-bottom: 1px solid rgba(126, 174, 219, 0.20);
+  }
+
+  .sidebar-logo {
+    width: 58px;
+    height: 58px;
+    padding: 0 14px;
+    border-right: 1px solid rgba(126, 174, 219, 0.18);
+    border-bottom: 0;
+  }
+
+  .logo-text-wrapper {
+    display: none;
+  }
+
+  .sidebar-menu {
+    flex-direction: row;
+    gap: 4px;
+    padding: 7px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+
+  .menu-item {
+    flex: 0 0 auto;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+
+  .menu-item.active::before {
+    top: auto;
+    right: 12px;
+    bottom: 1px;
+    left: 12px;
+    width: auto;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+  }
+
+  .sidebar-footer {
+    flex-direction: row;
+    gap: 2px;
+    padding: 7px 8px;
+    border-top: 0;
+    border-left: 1px solid rgba(126, 174, 219, 0.18);
+  }
+
+  .sidebar-footer .menu-item span {
+    display: none;
+  }
+
+  .admin-navbar {
+    min-height: 56px;
+    height: auto;
+    gap: 12px;
+    padding: 8px 16px;
+  }
+
+  .navbar-left {
+    min-width: 0;
+  }
+
+  .admin-tag {
+    max-width: 48vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .admin-body {
+    padding: 22px 16px;
+  }
+
+  .settings-tabs {
+    padding: 16px;
+  }
+
+  :deep(.n-modal) {
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100vh - 24px);
+  }
+
+  :deep(.n-card > .n-card__content) {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-sidebar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .sidebar-logo {
+    display: none;
+  }
+
+  .sidebar-menu .menu-item span {
+    display: none;
+  }
+
+  .sidebar-menu .menu-item,
+  .sidebar-footer .menu-item {
+    padding: 10px 13px;
+  }
+
+  .admin-navbar {
+    align-items: stretch;
+  }
+
+  .navbar-left,
+  .navbar-right,
+  .home-btn {
+    display: flex;
+    align-items: center;
+  }
+
+  .admin-tag {
+    max-width: calc(100vw - 160px);
+  }
+
+  .admin-body {
+    padding: 16px 10px 24px;
+  }
+
+  .admin-login-card {
+    width: calc(100% - 24px);
+    padding: 32px 20px;
+  }
+
+  .settings-tabs {
+    padding: 10px;
+  }
+}
 </style>

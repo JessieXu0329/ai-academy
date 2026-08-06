@@ -380,7 +380,7 @@ onMounted(() => {
         </n-form-item>
 
         <!-- Category & Tags Grid -->
-        <n-grid :cols="2" :x-gap="16">
+        <n-grid cols="1 m:2" :x-gap="16" responsive="screen">
           <n-form-item-gi label="文档分类">
             <n-select
               v-model:value="form.category"
@@ -630,5 +630,66 @@ onMounted(() => {
   background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%) !important;
   color: #ffffff !important;
   font-weight: 700;
+}
+
+@media (max-width: 820px) {
+  .panel-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .header-title-group {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .header-right {
+    flex-wrap: wrap;
+  }
+
+  .filter-toolbar {
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .filter-item {
+    flex: 1 1 260px;
+  }
+
+  .filter-item :deep(.n-select),
+  .filter-item :deep(.n-input) {
+    width: 100% !important;
+  }
+
+  .filter-stats {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .doc-styled-table {
+    min-width: 850px;
+  }
+}
+
+@media (max-width: 520px) {
+  .header-title-group h2 {
+    font-size: 20px;
+  }
+
+  .header-right > * {
+    flex: 1 1 100%;
+  }
+
+  .filter-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .modal-custom-footer > * {
+    flex: 1;
+  }
 }
 </style>

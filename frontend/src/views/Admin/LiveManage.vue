@@ -866,4 +866,19 @@ onMounted(() => {
 :deep(.n-input), :deep(.n-select) {
   border-radius: 10px;
 }
+
+@media (max-width: 600px) {
+  .panel-header h2 {
+    font-size: 23px;
+  }
+
+  .live-manage-panel {
+    gap: 20px;
+  }
+
+  .settings-card {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+}
 </style>

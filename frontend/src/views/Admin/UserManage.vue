@@ -185,6 +185,7 @@ const columns = [
         :loading="loading"
         :pagination="{ pageSize: 10 }"
         :bordered="false"
+        :scroll-x="900"
       />
     </div>
   </div>
@@ -243,5 +244,29 @@ const columns = [
 
 :deep(.n-data-table .n-data-table-td) {
   color: var(--tech-text-primary);
+}
+
+@media (max-width: 640px) {
+  .user-manage-panel {
+    gap: 18px;
+  }
+
+  .panel-header h2 {
+    font-size: 23px;
+  }
+
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .search-input {
+    max-width: none;
+  }
+
+  .table-container {
+    padding: 8px;
+    border-radius: 14px;
+  }
 }
 </style>

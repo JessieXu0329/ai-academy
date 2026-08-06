@@ -30,6 +30,7 @@ onMounted(async () => {
       size="small"
       :row-key="(r: TutorialFeedback) => r.id"
       :loading="loading"
+      :scroll-x="560"
     />
     <n-empty v-else description="暂无反馈记录" />
   </n-card>

@@ -541,7 +541,7 @@ onMounted(() => {
       preset="card"
       :title="isEdit ? '编辑案例' : '新建案例'"
       class="form-modal"
-      :style="{ width: '800px' }"
+      :style="{ width: '800px', maxWidth: 'calc(100vw - 24px)', maxHeight: 'calc(100vh - 24px)' }"
     >
       <n-alert v-if="formError" type="error" closable @close="formError = ''" style="margin-bottom: 16px">
         {{ formError }}
@@ -1194,5 +1194,89 @@ onMounted(() => {
 
 :deep(.n-input), :deep(.n-input-number), :deep(.n-select) {
   border-radius: 10px;
+}
+
+@media (max-width: 900px) {
+  .panel-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel-header .header-right {
+    flex-wrap: wrap;
+  }
+
+  .filter-card {
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px;
+  }
+
+  .filter-group {
+    flex: 1 1 240px;
+  }
+
+  .filter-select {
+    width: 100%;
+  }
+
+  .filter-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+  }
+
+  .cases-table {
+    min-width: 900px;
+  }
+}
+
+@media (max-width: 600px) {
+  .panel-header h2 {
+    font-size: 23px;
+  }
+
+  .panel-header .header-right > * {
+    flex: 1 1 auto;
+  }
+
+  .filter-group {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .filter-actions > * {
+    flex: 1;
+  }
+
+  .table-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .form-row,
+  .tag-group-box {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .group-label {
+    width: auto;
+  }
+
+  .media-upload-section {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-footer > * {
+    flex: 1;
+  }
 }
 </style>

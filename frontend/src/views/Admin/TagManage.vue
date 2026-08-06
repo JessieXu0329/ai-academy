@@ -5,6 +5,8 @@ import type { Tag } from '../../api/types'
 
 const tags = ref<Tag[]>([])
 const loading = ref(false)
+const categoryFilter = ref('')
+const searchQuery = ref('')
 
 // ─── AI Tool Modal State ─────────────────────────────────────
 const showToolModal = ref(false)
@@ -12,7 +14,7 @@ const isEditTool = ref(false)
 const currentToolId = ref<string | null>(null)
 const toolForm = ref({
   name: '',
-  categories: ['对话AI'],
+  categories: ['对话助手'],
   icon: '',
   description: '',
   url: '',
@@ -44,6 +46,30 @@ const CATEGORY_OPTIONS = [
 
 // Filter tags by type
 const toolList = computed(() => tags.value.filter(t => t.type === 'tool'))
+const filterCategoryOptions = computed(() => [
+  { label: '全部分类', value: '' },
+  ...CATEGORY_OPTIONS,
+])
+const filteredToolList = computed(() => {
+  const keyword = searchQuery.value.trim().toLowerCase()
+
+  return toolList.value.filter((tool) => {
+    const categories = (tool.category || '')
+      .split(',')
+      .map((category) => category.trim())
+      .filter(Boolean)
+    const matchesCategory = !categoryFilter.value || categories.includes(categoryFilter.value)
+    const matchesKeyword = !keyword || [tool.name, tool.description, tool.url, tool.category]
+      .some((value) => value?.toLowerCase().includes(keyword))
+
+    return matchesCategory && matchesKeyword
+  })
+})
+
+function resetFilters() {
+  categoryFilter.value = ''
+  searchQuery.value = ''
+}
 
 async function loadTags() {
   loading.value = true
@@ -62,7 +88,7 @@ function openCreateTool() {
   currentToolId.value = null
   toolForm.value = {
     name: '',
-    categories: ['对话AI'],
+    categories: ['对话助手'],
     icon: '',
     description: '',
     url: '',
@@ -160,13 +186,45 @@ onMounted(() => {
       </n-button>
     </div>
 
+    <div class="tool-filter-bar">
+      <div class="filter-controls">
+        <n-select
+          v-model:value="categoryFilter"
+          :options="filterCategoryOptions"
+          class="category-filter"
+          placeholder="全部分类"
+        />
+        <n-input
+          v-model:value="searchQuery"
+          clearable
+          class="tool-search"
+          placeholder="搜索工具名称、描述、分类或网址"
+        >
+          <template #prefix>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+          </template>
+        </n-input>
+        <n-button v-if="categoryFilter || searchQuery" secondary @click="resetFilters">
+          清除筛选
+        </n-button>
+      </div>
+      <span class="filter-summary">共 {{ toolList.length }} 个工具，当前显示 {{ filteredToolList.length }} 个</span>
+    </div>
+
     <!-- AI Tools Card Table -->
     <n-card class="table-card" :loading="loading">
-      <div v-if="toolList.length === 0" class="empty-state">
-        <n-empty description="暂无 AI 工具，点击右上角按钮添加"></n-empty>
+      <div v-if="filteredToolList.length === 0" class="empty-state">
+        <n-empty :description="toolList.length ? '没有找到符合条件的 AI 工具' : '暂无 AI 工具，点击右上角按钮添加'">
+          <template v-if="toolList.length" #extra>
+            <n-button secondary type="primary" @click="resetFilters">查看全部工具</n-button>
+          </template>
+        </n-empty>
       </div>
       <div v-else class="tool-grid">
-        <div v-for="tool in toolList" :key="tool.id" class="tool-manage-item">
+        <div v-for="tool in filteredToolList" :key="tool.id" class="tool-manage-item">
           <div class="item-left">
             <div class="icon-wrapper">
               <img v-if="tool.icon" :src="tool.icon" class="icon-img" />
@@ -213,7 +271,7 @@ onMounted(() => {
       v-model:show="showToolModal"
       preset="card"
       :title="isEditTool ? '编辑 AI 工具' : '新增 AI 工具'"
-      style="width: 580px; border-radius: 16px;"
+      style="width: 580px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); border-radius: 16px;"
     >
       <n-form label-placement="left" label-width="90" class="tool-form">
         <!-- 1. 上传图标图片 -->
@@ -287,6 +345,19 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.tool-manage-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
 .title {
   font-size: 26px;
   font-weight: 800;
@@ -305,6 +376,38 @@ onMounted(() => {
   background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%) !important;
   color: #ffffff !important;
   box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+}
+
+.tool-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  background: var(--tech-surface);
+  border: 1px solid rgba(126, 174, 219, 0.20);
+  border-radius: 14px;
+}
+
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.category-filter {
+  width: 190px;
+}
+
+.tool-search {
+  width: min(360px, 36vw);
+}
+
+.filter-summary {
+  flex-shrink: 0;
+  color: var(--tech-text-muted);
+  font-size: 13px;
 }
 
 .table-card {
@@ -460,5 +563,77 @@ onMounted(() => {
 
 .upload-controls {
   flex: 1;
+}
+
+@media (max-width: 800px) {
+  .section-header,
+  .tool-filter-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .add-btn {
+    align-self: flex-start;
+  }
+
+  .filter-controls {
+    flex-wrap: wrap;
+  }
+
+  .category-filter,
+  .tool-search {
+    width: 100%;
+  }
+
+  .tool-manage-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .item-body {
+    flex-basis: calc(100% - 76px);
+  }
+
+  .item-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 520px) {
+  .title {
+    font-size: 22px;
+  }
+
+  .tool-filter-bar,
+  .tool-manage-item {
+    padding: 14px;
+  }
+
+  .filter-controls :deep(.n-button) {
+    width: 100%;
+  }
+
+  .icon-wrapper {
+    width: 48px;
+    height: 48px;
+  }
+
+  .item-body {
+    flex-basis: calc(100% - 68px);
+  }
+
+  .upload-preview-block {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  :deep(.tool-form .n-form-item) {
+    grid-template-columns: 1fr !important;
+  }
+
+  :deep(.tool-form .n-form-item-label) {
+    text-align: left;
+  }
 }
 </style>

@@ -33,6 +33,7 @@ onMounted(async () => {
       size="small"
       :row-key="(r: DemandGap) => r.id"
       :loading="loading"
+      :scroll-x="520"
     />
     <n-empty v-else description="暂无需求缺口" />
   </n-card>

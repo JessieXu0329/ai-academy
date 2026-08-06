@@ -392,4 +392,43 @@ onMounted(() => {
   color: var(--tech-text-muted);
   font-size: 14px;
 }
+
+@media (max-width: 720px) {
+  .overview-panel {
+    gap: 20px;
+  }
+
+  .panel-header h2 {
+    font-size: 23px;
+  }
+
+  .stats-row {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .stat-card {
+    width: 100%;
+    padding: 20px;
+  }
+
+  .chart-container {
+    padding: 18px 12px;
+    border-radius: 16px;
+  }
+
+  .chart-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .chart-wrapper {
+    overflow-x: auto;
+  }
+
+  .trend-svg {
+    min-width: 560px;
+  }
+}
 </style>
