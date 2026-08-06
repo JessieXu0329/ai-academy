@@ -1,0 +1,70 @@
+services:
+  db:
+    image: postgres:14-alpine
+    container_name: ai_academy_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai_academy}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ai_academy
+    restart: always
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: ai_academy_backend
+    env_file:
+      - ../backend/.env
+    environment:
+      PORT: 3000
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      WECHAT_PAY_PRIVATE_KEY_PATH: /run/secrets/wechatpay/apiclient_key.pem
+      WECHAT_PAY_MERCHANT_CERT_PATH: /run/secrets/wechatpay/apiclient_cert.pem
+      WECHAT_PAY_PUBLIC_KEY_PATH: /run/secrets/wechatpay/pub_key.pem
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - uploads_data:/app/uploads
+      - ../backend/1748722369_20260805_cert/apiclient_key.pem:/run/secrets/wechatpay/apiclient_key.pem:ro
+      - ../backend/1748722369_20260805_cert/apiclient_cert.pem:/run/secrets/wechatpay/apiclient_cert.pem:ro
+      - ../backend/pub_key.pem:/run/secrets/wechatpay/pub_key.pem:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ai_academy
+    restart: always
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    container_name: ai_academy_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - ai_academy
+    restart: always
+
+volumes:
+  postgres_data:
+    external: true
+    name: ${POSTGRES_VOLUME_NAME:-docker_postgres_data}
+  uploads_data:
+    external: true
+    name: ${UPLOADS_VOLUME_NAME:-uploads_data}
+
+networks:
+  ai_academy:
+    name: ai_academy_production

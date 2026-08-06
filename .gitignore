@@ -9,6 +9,7 @@ uploads/
 # Environment variables
 .env
 .env.local
+.env.production
 
 # IDE & System
 .DS_Store
