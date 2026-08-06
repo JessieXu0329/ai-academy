@@ -5,6 +5,8 @@
 .vscode
 .idea
 backend/.env
+frontend/.env
+backend/.env
 backend/.env.*
 !backend/.env.example
 backend/*.pem
