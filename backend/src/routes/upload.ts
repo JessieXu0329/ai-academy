@@ -3,18 +3,12 @@ import multer from 'multer'
 import path from 'path'
 import { requireAuth, requireAdmin } from '../middleware/auth'
 import { AuthenticatedRequest } from '../types'
+import { uploadFileToCos } from '../services/cos'
 
 const router = Router()
 
 // ─── Storage config ───────────────────────────────────────────
-const storage = multer.diskStorage({
-  destination: path.resolve(__dirname, '../../uploads'),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname)
-    const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
-    cb(null, `${unique}${ext}`)
-  },
-})
+const storage = multer.memoryStorage()
 
 // ─── Image upload (max 5MB) ─────────────────────────────────
 const imageUpload = multer({
@@ -72,7 +66,7 @@ const imagesUpload = multer({
 // ─── Shared handler ──────────────────────────────────────────
 function handleUpload(uploadFn: RequestHandler) {
   return (req: AuthenticatedRequest, res: Response) => {
-    uploadFn(req, res, (err: any) => {
+    uploadFn(req, res, async (err: any) => {
       if (err) {
         if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
           return res.status(400).json({ error: '文件大小超出限制' })
@@ -83,14 +77,20 @@ function handleUpload(uploadFn: RequestHandler) {
       if (!file) {
         return res.status(400).json({ error: '未选择文件' })
       }
-      return res.status(200).json({ url: `/uploads/${file.filename}` })
+      try {
+        const url = await uploadFileToCos(file.buffer, file.originalname, file.mimetype)
+        return res.status(200).json({ url })
+      } catch (uploadErr: any) {
+        console.error('[COS Upload Error]', uploadErr)
+        return res.status(500).json({ error: '上传至腾讯云对象存储失败' })
+      }
     })
   }
 }
 
 function handleMultipleUpload(uploadFn: RequestHandler) {
   return (req: AuthenticatedRequest, res: Response) => {
-    uploadFn(req, res, (err: any) => {
+    uploadFn(req, res, async (err: any) => {
       if (err) {
         if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
           return res.status(400).json({ error: '单个图片大小超出限制' })
@@ -101,8 +101,16 @@ function handleMultipleUpload(uploadFn: RequestHandler) {
       if (!files || files.length === 0) {
         return res.status(400).json({ error: '未选择图片文件' })
       }
-      const urls = files.map((file) => `/uploads/${file.filename}`)
-      return res.status(200).json({ urls })
+      try {
+        const uploadPromises = files.map((file) =>
+          uploadFileToCos(file.buffer, file.originalname, file.mimetype)
+        )
+        const urls = await Promise.all(uploadPromises)
+        return res.status(200).json({ urls })
+      } catch (uploadErr: any) {
+        console.error('[COS Multiple Upload Error]', uploadErr)
+        return res.status(500).json({ error: '上传图片至腾讯云对象存储失败' })
+      }
     })
   }
 }

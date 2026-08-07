@@ -6,7 +6,7 @@ import prisma from '../services/prisma'
 import { requireAuth } from '../middleware/auth'
 import { AuthenticatedRequest } from '../types'
 
-import { isTencentSmsConfigured, sendSmsCode } from '../services/sms'
+import { sendSmsCode } from '../services/sms'
 
 const router = Router()
 const JWT_SECRET = process.env.JWT_SECRET || 'ai_academy_secret_token_12345!'
@@ -75,7 +75,6 @@ router.post('/phone/send-code', async (req: Request, res: Response) => {
 
   return res.status(200).json({
     message: '验证码已发送',
-    devCode: !isTencentSmsConfigured() && process.env.NODE_ENV !== 'production' ? code : undefined,
   })
 })
 

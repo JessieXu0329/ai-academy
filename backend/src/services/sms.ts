@@ -25,12 +25,8 @@ export async function sendSmsCode(phone: string, code: string, expiresMinutes: n
   const region = process.env.TENCENT_SMS_REGION || 'ap-guangzhou'
 
   if (!isTencentSmsConfigured()) {
-    if (process.env.NODE_ENV === 'production') {
-      console.error('[Tencent Cloud SMS] Missing SMS configuration in production')
-      return false
-    }
-    console.log(`[DEV SMS] Code for ${phone}: ${code}`)
-    return true
+    console.error('[Tencent Cloud SMS] Missing SMS configuration')
+    return false
   }
 
   try {

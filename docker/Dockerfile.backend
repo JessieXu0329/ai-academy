@@ -9,5 +9,6 @@ RUN npm config set registry https://registry.npmmirror.com && npm install
 COPY backend/ ./
 RUN npx prisma generate
 RUN ./node_modules/.bin/tsc --skipLibCheck
+ENV NODE_ENV=production
 EXPOSE 3000
 CMD ["sh", "-c", "npx prisma db push --accept-data-loss || echo 'Database already initialized, starting server...' && node dist/index.js"]

@@ -10,7 +10,6 @@ const phone = ref('')
 const code = ref('')
 const codeSent = ref(false)
 const countdown = ref(0)
-const devCode = ref('')
 
 const loading = ref(false)
 const error = ref('')
@@ -40,12 +39,8 @@ async function handleSendCode() {
   }
   loading.value = true
   try {
-    const { data } = await authApi.phoneSendCode(phone.value)
+    await authApi.phoneSendCode(phone.value)
     codeSent.value = true
-    devCode.value = data.devCode || ''
-    if (data.devCode) {
-      code.value = data.devCode
-    }
     startCountdown()
   } catch (err: any) {
     error.value = err.response?.data?.error || '发送验证码失败'
@@ -78,7 +73,6 @@ function resetState() {
   code.value = ''
   codeSent.value = false
   countdown.value = 0
-  devCode.value = ''
   error.value = ''
   if (timer) {
     clearInterval(timer)
@@ -163,10 +157,6 @@ function handleClose() {
           <span v-else>{{ codeSent ? '登录' : '获取验证码' }}</span>
         </button>
 
-        <!-- Development Mode Tip -->
-        <div v-if="devCode" class="dev-code-tip">
-          [开发模式] 验证码：<strong>{{ devCode }}</strong>
-        </div>
       </div>
 
       <!-- Bottom Disclaimer -->
@@ -359,17 +349,6 @@ function handleClose() {
 .submit-login-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-/* Dev mode tip */
-.dev-code-tip {
-  margin-top: 12px;
-  background: rgba(37, 99, 235, 0.06);
-  color: var(--tech-primary-light);
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  text-align: center;
 }
 
 /* Disclaimer text */

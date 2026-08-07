@@ -26,7 +26,7 @@ function paymentError(res: Response, error: any, fallback: string) {
   return res.status(500).json({ error: message, code: error?.code })
 }
 
-// 创建年度 VIP Native 支付订单。价格只由后端固定为 1900 分。
+// 创建年度 VIP Native 支付订单。价格只由后端固定为 4900 分。
 router.post('/native/orders', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const order = await createNativeOrder(req.user!.userId, clientIp(req))

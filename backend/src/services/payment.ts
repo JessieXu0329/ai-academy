@@ -6,7 +6,7 @@ import { Prisma } from '@prisma/client'
 import prisma from './prisma'
 
 const API_BASE = 'https://api.mch.weixin.qq.com'
-export const VIP_PRICE_FEN = 1900
+export const VIP_PRICE_FEN = 4900
 export const ORDER_TTL_MINUTES = 30
 
 type WechatHeaders = Record<string, string | string[] | undefined>
@@ -179,7 +179,13 @@ export function verifyPaymentNotification(headers: WechatHeaders, rawBody: strin
 export async function createNativeOrder(userId: string, clientIp?: string) {
   const now = new Date()
   const reusable = await prisma.paymentOrder.findFirst({
-    where: { userId, status: 'NOTPAY', expiresAt: { gt: now }, codeUrl: { not: null } },
+    where: {
+      userId,
+      amount: VIP_PRICE_FEN,
+      status: 'NOTPAY',
+      expiresAt: { gt: now },
+      codeUrl: { not: null },
+    },
     orderBy: { createdAt: 'desc' },
   })
   if (reusable?.codeUrl) return serializeOrder(reusable)

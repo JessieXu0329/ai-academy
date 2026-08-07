@@ -183,7 +183,7 @@ onBeforeUnmount(clearTimers)
 
         <n-alert v-if="paymentError" type="error" class="payment-alert">{{ paymentError }}</n-alert>
         <button class="vip-submit-btn" type="button" :disabled="loading" @click="handleCheckout">
-          {{ loading ? '正在创建订单...' : '¥19.00 续费一年' }}
+          {{ loading ? '正在创建订单...' : '¥49.00 续费一年' }}
         </button>
         <p class="agreement-tip">本次购买为一次性年卡，不会自动扣费</p>
       </div>
@@ -203,13 +203,13 @@ onBeforeUnmount(clearTimers)
 
         <div class="vip-price-card">
           <div><span>年度尊享 VIP</span><em>限时价</em></div>
-          <p><small>¥</small><strong>19</strong><span>.00 / 年</span></p>
-          <del>原价 ¥199.00 / 年</del>
+          <p><small>¥</small><strong>49</strong><span>.00 / 年</span></p>
+          <del>原价 ¥498.00 / 年</del>
         </div>
 
         <n-alert v-if="paymentError" type="error" class="payment-alert">{{ paymentError }}</n-alert>
         <button class="vip-submit-btn" type="button" :disabled="loading" @click="handleCheckout">
-          {{ loading ? '正在创建订单...' : '微信扫码支付 ¥19.00' }}
+          {{ loading ? '正在创建订单...' : '微信扫码支付 ¥49.00' }}
         </button>
         <p class="agreement-tip">登录后购买 · 一次性付款 · 不会自动续费</p>
       </div>
@@ -251,7 +251,15 @@ h2 { font-size: 23px; }
 .vip-price-card p small { font-size: 18px; font-weight: 800; }
 .vip-price-card p strong { font-size: 42px; line-height: 1; }
 .vip-price-card p span { margin-left: 3px; color: #f6dba0; font-size: 14px; }
-.vip-price-card del { color: var(--tech-text-muted); font-size: 12px; }
+.vip-price-card del {
+  display: inline-block;
+  color: #b9c9dc;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration-line: line-through;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
 .vip-submit-btn { width: 100%; min-height: 48px; padding: 12px 16px; color: #fff; background: linear-gradient(135deg, #f59e0b, #d97706); border: 0; border-radius: 13px; cursor: pointer; box-shadow: 0 9px 24px rgba(217,119,6,.24); font: inherit; font-size: 15px; font-weight: 800; transition: transform .18s ease, box-shadow .18s ease; }
 .vip-submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 13px 28px rgba(217,119,6,.34); }
 .vip-submit-btn:disabled { opacity: .65; cursor: wait; }
