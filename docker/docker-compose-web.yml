@@ -1,4 +1,15 @@
 services:
+  db:
+    image: postgres:14-alpine
+    container_name: ai_academy_db
+    environment:
+      POSTGRES_DB: ai_academy
+      POSTGRES_USER: aiacademy
+      POSTGRES_PASSWORD: your_password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    restart: always
+
   backend:
     build:
       context: ..
@@ -19,8 +30,8 @@ services:
       - ../backend/1748722369_20260805_cert/apiclient_key.pem:/run/secrets/wechatpay/apiclient_key.pem:ro
       - ../backend/1748722369_20260805_cert/apiclient_cert.pem:/run/secrets/wechatpay/apiclient_cert.pem:ro
       - ../backend/pub_key.pem:/run/secrets/wechatpay/pub_key.pem:ro
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      - db
     restart: always
 
   frontend:
@@ -32,7 +43,11 @@ services:
       - "8080:80"
     depends_on:
       - backend
+      - db
     restart: always
 
 volumes:
   uploads_data:
+  db_data:
+    external: true
+    name: a9dbeffa902f9e33aded9b50f2d6edc9e019f582e7a78de7beb9136bfbe65ccf
