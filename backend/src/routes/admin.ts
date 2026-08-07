@@ -374,9 +374,24 @@ router.put('/users/:id/role', requireAuth, requireAdmin, async (req: Authenticat
     return res.status(400).json({ error: '无效的用户角色' })
   }
   try {
+    let isSubscribed = false
+    let subscriptionPlan = null
+    let subscriptionExpiresAt = null
+
+    if (role === 'vip' || role === 'admin') {
+      isSubscribed = true
+      subscriptionPlan = role === 'vip' ? 'yearly' : 'admin'
+      subscriptionExpiresAt = new Date('2099-12-31T23:59:59.000Z')
+    }
+
     const user = await prisma.user.update({
       where: { id: req.params.id },
-      data: { role }
+      data: {
+        role,
+        isSubscribed,
+        subscriptionPlan,
+        subscriptionExpiresAt
+      }
     })
     return res.status(200).json(user)
   } catch (err: any) {
