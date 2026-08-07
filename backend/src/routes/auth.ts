@@ -109,12 +109,13 @@ router.post('/phone/verify', async (req: Request, res: Response) => {
     })
   }
 
-  const tokens = await generateTokens(user.id, user.email || user.phone || '', user.isSubscribed, user.role)
+  const isSubscribedVal = user.role === 'admin' || user.role === 'vip' || user.isSubscribed
+  const tokens = await generateTokens(user.id, user.email || user.phone || '', isSubscribedVal, user.role)
   return res.status(200).json({
     message: isNew ? '注册成功' : '登录成功',
     isNew,
     ...tokens,
-    user: { id: user.id, phone: user.phone, email: user.email, isSubscribed: user.isSubscribed },
+    user: { id: user.id, phone: user.phone, email: user.email, isSubscribed: isSubscribedVal },
   })
 })
 
@@ -167,11 +168,12 @@ router.post('/login', async (req: Request, res: Response) => {
     return res.status(400).json({ error: '邮箱或密码错误' })
   }
 
-  const tokens = await generateTokens(user.id, user.email || '', user.isSubscribed)
+  const isSubscribedVal = user.role === 'admin' || user.role === 'vip' || user.isSubscribed
+  const tokens = await generateTokens(user.id, user.email || '', isSubscribedVal, user.role)
   return res.status(200).json({
     message: '登录成功',
     ...tokens,
-    user: { id: user.id, email: user.email, nickname: user.nickname, isSubscribed: user.isSubscribed },
+    user: { id: user.id, email: user.email, nickname: user.nickname, isSubscribed: isSubscribedVal },
   })
 })
 
@@ -195,11 +197,11 @@ router.post('/admin/login', async (req: Request, res: Response) => {
     return res.status(401).json({ error: '用户名或密码错误' })
   }
 
-  const tokens = await generateTokens(user.id, user.username || '', user.isSubscribed, user.role)
+  const tokens = await generateTokens(user.id, user.username || '', true, user.role)
   return res.status(200).json({
     message: '管理员登录成功',
     ...tokens,
-    user: { id: user.id, username: user.username, nickname: user.nickname, role: user.role },
+    user: { id: user.id, username: user.username, nickname: user.nickname, role: user.role, isSubscribed: true },
   })
 })
 
@@ -224,6 +226,10 @@ router.get('/me', requireAuth, async (req: AuthenticatedRequest, res: Response) 
     })
   }
 
+  if (user.role === 'admin' || user.role === 'vip') {
+    (user as any).isSubscribed = true
+  }
+
   return res.status(200).json(user)
 })
 
@@ -241,6 +247,10 @@ router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res: Respo
       },
       select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true, subscriptionExpiresAt: true },
     })
+
+    if (updated.role === 'admin' || updated.role === 'vip') {
+      (updated as any).isSubscribed = true
+    }
 
     return res.status(200).json(updated)
   } catch (err: any) {
@@ -293,8 +303,9 @@ router.post('/refresh', async (req: Request, res: Response) => {
 // ─── Helpers ───────────────────────────────────────────────────
 
 async function generateTokens(userId: string, identifier: string, isSubscribed: boolean, role?: string) {
+  const actualIsSubscribed = isSubscribed || role === 'admin' || role === 'vip'
   const accessToken = jwt.sign(
-    { userId, email: identifier, isSubscribed, role: role || 'free' },
+    { userId, email: identifier, isSubscribed: actualIsSubscribed, role: role || 'free' },
     JWT_SECRET,
     { expiresIn: '2h' },
   )
