@@ -8,20 +8,10 @@ services:
       - ../backend/.env
     environment:
       PORT: 3000
-      DATABASE_URL: "postgresql://ai_academy:ai_academy_prod_password_2026!@118.25.144.219:5432/ai_academy"
-      JWT_SECRET: "ai_academy_jwt_prod_secret_998877!"
-      JWT_REFRESH_SECRET: "ai_academy_refresh_prod_secret_998877!"
-      MINIMAX_API_KEY: "sk-cp-ie6JZyHX0XRm0rCI_brA-c9GpSwyO7pnVUdjGFjuOC0e8o3OBc-KN69eook4Uvl1MiISTcIt1LO6W-JDOZieTAAMKROobrUBQmGjWpr9yep7e1b5hxnVe8c"
-      MINIMAX_GROUP_ID: "2074384756799185113"
-      WECHAT_PAY_MCH_ID: "1748722369"
-      WECHAT_PAY_APP_ID: "wx61888c9dc89631a7"
-      WECHAT_PAY_API_V3_KEY: "xiaowuheRobinhaohejingqiuyijiare"
       WECHAT_PAY_PUBLIC_KEY_ID: "PUB_KEY_ID_0117487223692026072800292101000608"
       WECHAT_PAY_PRIVATE_KEY_PATH: "/run/secrets/wechatpay/apiclient_key.pem"
       WECHAT_PAY_MERCHANT_CERT_PATH: "/run/secrets/wechatpay/apiclient_cert.pem"
       WECHAT_PAY_PUBLIC_KEY_PATH: "/run/secrets/wechatpay/pub_key.pem"
-      WECHAT_PAY_NOTIFY_URL: "https://aixt666.com/api/payment/wechat/notify"
-      WECHAT_PAY_REFUND_NOTIFY_URL: "https://aixt666.com/api/payment/wechat/refund-notify"
     ports:
       - "3000:3000"
     volumes:
