@@ -6,11 +6,19 @@ import prisma from '../services/prisma'
 import { requireAuth } from '../middleware/auth'
 import { AuthenticatedRequest } from '../types'
 
-import { sendSmsCode } from '../services/sms'
+import { isTencentSmsConfigured, sendSmsCode } from '../services/sms'
 
 const router = Router()
 const JWT_SECRET = process.env.JWT_SECRET || 'ai_academy_secret_token_12345!'
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'ai_academy_refresh_secret_12345!'
+const SMS_CODE_EXPIRES_MINUTES = Number(process.env.TENCENT_SMS_CODE_EXPIRES_MINUTES || 2)
+const SMS_SEND_INTERVAL_MS = 60 * 1000
+const SMS_HOURLY_LIMIT = 10
+
+function hashSmsCode(phone: string, code: string): string {
+  const pepper = process.env.SMS_CODE_PEPPER || JWT_SECRET
+  return crypto.createHash('sha256').update(`${phone}:${code}:${pepper}`).digest('hex')
+}
 
 // ─── Phone Login ───────────────────────────────────────────────
 
@@ -21,20 +29,53 @@ router.post('/phone/send-code', async (req: Request, res: Response) => {
     return res.status(400).json({ error: '请输入正确的手机号' })
   }
 
-  const code = String(Math.floor(100000 + Math.random() * 900000))
-  const expiresAt = new Date(Date.now() + 5 * 60 * 1000)
+  const recent = await prisma.verificationCode.findFirst({
+    where: {
+      target: phone,
+      type: 'sms',
+      createdAt: { gte: new Date(Date.now() - SMS_SEND_INTERVAL_MS) },
+    },
+    select: { id: true },
+  })
+  if (recent) {
+    return res.status(429).json({ error: '验证码发送过于频繁，请稍后再试' })
+  }
 
-  // Store code
-  await prisma.verificationCode.create({
-    data: { target: phone, code, type: 'sms', expiresAt },
+  const hourlyCount = await prisma.verificationCode.count({
+    where: {
+      target: phone,
+      type: 'sms',
+      createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) },
+    },
+  })
+  if (hourlyCount >= SMS_HOURLY_LIMIT) {
+    return res.status(429).json({ error: '验证码发送次数已达上限，请稍后再试' })
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000))
+  const expiresAt = new Date(Date.now() + SMS_CODE_EXPIRES_MINUTES * 60 * 1000)
+
+  // Invalidate older codes so only the newest code can be used.
+  await prisma.verificationCode.updateMany({
+    where: { target: phone, type: 'sms', used: false },
+    data: { used: true },
   })
 
-  // Send via SMS service
-  await sendSmsCode(phone, code)
+  // Store code
+  const verificationRecord = await prisma.verificationCode.create({
+    data: { target: phone, code: hashSmsCode(phone, code), type: 'sms', expiresAt },
+  })
+
+  // Send via SMS service. Do not report success if Tencent rejects the request.
+  const sent = await sendSmsCode(phone, code, SMS_CODE_EXPIRES_MINUTES)
+  if (!sent) {
+    await prisma.verificationCode.update({ where: { id: verificationRecord.id }, data: { used: true } })
+    return res.status(502).json({ error: '短信发送失败，请稍后重试' })
+  }
 
   return res.status(200).json({
     message: '验证码已发送',
-    devCode: process.env.TENCENT_SMS_SECRET_ID ? undefined : code,
+    devCode: !isTencentSmsConfigured() && process.env.NODE_ENV !== 'production' ? code : undefined,
   })
 })
 
@@ -47,11 +88,11 @@ router.post('/phone/verify', async (req: Request, res: Response) => {
 
   // Verify code
   const record = await prisma.verificationCode.findFirst({
-    where: { target: phone, code, type: 'sms', used: false },
+    where: { target: phone, type: 'sms', used: false, expiresAt: { gt: new Date() } },
     orderBy: { createdAt: 'desc' },
   })
 
-  if (!record || record.expiresAt < new Date()) {
+  if (!record || hashSmsCode(phone, code) !== record.code) {
     return res.status(400).json({ error: '验证码错误或已过期' })
   }
 

@@ -43,7 +43,7 @@ async function main() {
     { name: 'ChatPDF 教辅助手', type: 'tool', sortOrder: 19, url: 'https://www.chatpdf.com/', category: 'AI教辅, AI知识库', description: '快速阅读教材与论文，智能生成知识总结与考点答疑。' },
     { name: '智谱 AI 健康助手', type: 'tool', sortOrder: 20, url: 'https://www.zhipuai.cn/', category: 'AI健康', description: '基于专业医学大模型的健康咨询、报告解读与养生指引。' },
     { name: '闪剪数字人', type: 'tool', sortOrder: 21, url: 'https://www.shanjian.tv/', category: 'AI数字人, 视频剪辑', description: '高拟真 AI 数字人口播视频生成平台，快速打造播报短视频。' },
-    { name: 'OpenClaw 国产引擎', type: 'tool', sortOrder: 22, url: 'https://github.com/', category: '国产Claw, 智能体', description: '国产开源智能自动化数据采集与网络爬虫 AI 引擎。' },
+    { name: 'OpenClaw 国产引擎', type: 'tool', sortOrder: 22, url: 'https://github.com/', category: '智能体', description: '国产开源智能自动化数据采集与网络爬虫 AI 引擎。' },
     { name: 'ChatGPT', type: 'tool', sortOrder: 23, url: 'https://chatgpt.com/', category: '海外, 对话助手', description: '全能型对话与生成式 AI 模型，支持多模态输入与推理。' },
     { name: 'Midjourney', type: 'tool', sortOrder: 24, url: 'https://www.midjourney.com/', category: '海外, AI生图, AI设计', description: '顶级的艺术图像生成工具，画面精致细腻。' },
     { name: 'Claude 3.5', type: 'tool', sortOrder: 25, url: 'https://claude.ai/', category: '海外, 对话助手, AI编程', description: '擅长高难度代码编写、长文本分析和高品质叙事写作。' },

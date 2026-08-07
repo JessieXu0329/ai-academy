@@ -48,7 +48,6 @@ const categoryAliases: Record<string, string[]> = {
   AI教辅: ['AI教辅'],
   AI健康: ['AI健康'],
   AI数字人: ['AI数字人'],
-  Claw: ['Claw'],
   海外: ['海外'],
 }
 

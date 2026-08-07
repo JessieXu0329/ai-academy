@@ -39,7 +39,6 @@ const CATEGORY_OPTIONS = [
   { label: 'AI教辅', value: 'AI教辅' },
   { label: 'AI健康', value: 'AI健康' },
   { label: 'AI数字人', value: 'AI数字人' },
-  { label: 'Claw', value: 'Claw' },
   { label: '海外', value: '海外' },
   { label: '其它', value: '其它' },
 ]
