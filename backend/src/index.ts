@@ -24,6 +24,11 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  next();
+});
+
 app.use(cors({
   origin: '*', // For development, allow all origins
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
