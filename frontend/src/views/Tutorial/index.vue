@@ -37,6 +37,8 @@ const loadError = ref('')
 const feedback = ref<'done' | 'stuck' | null>(null)
 const submittingFeedback = ref(false)
 const copied = ref(false)
+const sharing = ref(false)
+const shareResult = ref<'idle' | 'copied' | 'shared' | 'error'>('idle')
 
 const tutorialId = computed(() => String(route.params.id ?? ''))
 const contentHtml = computed(() => {
@@ -103,6 +105,69 @@ function copyPrompt() {
   window.setTimeout(() => { copied.value = false }, 1600)
 }
 
+function setShareResult(result: 'copied' | 'shared' | 'error') {
+  shareResult.value = result
+  window.setTimeout(() => { shareResult.value = 'idle' }, 1800)
+}
+
+async function copyShareLink(url: string) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(url)
+    return
+  }
+
+  const textarea = document.createElement('textarea')
+  textarea.value = url
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+  const copied = document.execCommand('copy')
+  textarea.remove()
+  if (!copied) throw new Error('Unable to copy share link')
+}
+
+async function shareTutorial() {
+  if (!tutorial.value || sharing.value) return
+
+  sharing.value = true
+  const url = window.location.href
+  const shareData = {
+    title: tutorial.value.title,
+    text: tutorial.value.description || `推荐你学习「${tutorial.value.title}」`,
+    url,
+  }
+
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData)
+      setShareResult('shared')
+    } else {
+      await copyShareLink(url)
+      setShareResult('copied')
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return
+
+    try {
+      await copyShareLink(url)
+      setShareResult('copied')
+    } catch (copyError) {
+      console.error('Failed to share tutorial:', copyError)
+      setShareResult('error')
+    }
+  } finally {
+    sharing.value = false
+  }
+}
+
+const shareButtonLabel = computed(() => ({
+  idle: '分享',
+  copied: '链接已复制',
+  shared: '已分享',
+  error: '分享失败',
+}[shareResult.value]))
+
 async function submitFeedback(value: 'done' | 'stuck') {
   submittingFeedback.value = true
   try {
@@ -139,12 +204,29 @@ onMounted(fetchTutorial)
         <template v-else-if="tutorial">
           <section class="tutorial-heading">
             <n-tag type="primary" :bordered="false">{{ difficultyLabel(tutorial.difficulty) }}</n-tag>
-            <h1>{{ tutorial.title }}</h1>
+            <div class="title-row">
+              <h1>{{ tutorial.title }}</h1>
+              <n-button class="share-button" secondary :loading="sharing" @click="shareTutorial">
+                <template #icon>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 8a3 3 0 1 0-2.83-4 3 3 0 0 0 .08.67L8.91 8.34a3 3 0 1 0 0 7.32l6.34 3.67A3 3 0 1 0 16 18l-6.34-3.67a3 3 0 0 0 0-4.66L16 6a3 3 0 0 0 2 2Z" />
+                  </svg>
+                </template>
+                {{ shareButtonLabel }}
+              </n-button>
+            </div>
             <p>{{ tutorial.description }}</p>
           </section>
 
           <section class="player-band">
-            <video v-if="tutorial.videoUrl" controls :src="tutorial.videoUrl" />
+            <video
+              v-if="tutorial.videoUrl"
+              controls
+              controlslist="nodownload"
+              playsinline
+              :src="tutorial.videoUrl"
+              @contextmenu.prevent
+            />
             <n-result v-else status="info" title="图文实操教程" :description="`预计 ${tutorial.duration} 分钟完成。`" />
           </section>
 
@@ -207,7 +289,10 @@ onMounted(fetchTutorial)
 .topbar > :last-child { justify-self: end; }
 .tutorial-content { width: min(1040px, calc(100% - 40px)); min-height: calc(100vh - 64px); margin: 0 auto; padding: 48px 0 80px; }
 .tutorial-heading { max-width: 760px; margin-bottom: 30px; }
-.tutorial-heading h1 { margin: 16px 0 10px; font-size: 36px; line-height: 1.2; letter-spacing: 0; color: var(--tech-text-primary); }
+.title-row { display: flex; align-items: flex-start; gap: 16px; margin: 16px 0 10px; }
+.tutorial-heading h1 { flex: 1; min-width: 0; margin: 0; font-size: 36px; line-height: 1.2; letter-spacing: 0; color: var(--tech-text-primary); }
+.share-button { flex: none; margin-top: 3px; }
+.share-button svg { width: 18px; height: 18px; fill: currentColor; }
 .tutorial-heading p { margin: 0; color: var(--tech-text-secondary); font-size: 17px; }
 .player-band { min-height: 260px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--tech-surface); border: 1px solid rgba(126, 174, 219, 0.20); box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03); }
 .player-band video { width: 100%; max-height: 580px; background: #000000; }
@@ -293,6 +378,7 @@ onMounted(fetchTutorial)
 @media (max-width: 640px) {
   .tutorial-content { width: calc(100% - 28px); padding-top: 32px; }
   .tutorial-heading h1 { font-size: 29px; }
+  .title-row { align-items: center; }
   .player-band { min-height: 210px; }
   .content-section, .prompt-section, .feedback-section, .related-section { padding: 20px; }
 }
