@@ -54,7 +54,10 @@ router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) =
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'desc' }
+      ],
     })
 
     return res.status(200).json(tutorials)

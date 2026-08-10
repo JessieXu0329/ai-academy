@@ -27,7 +27,10 @@ router.get('/', async (req: Request, res: Response) => {
   try {
     const docs = await prisma.knowledgeDoc.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'desc' }
+      ],
     })
     return res.status(200).json(docs)
   } catch (err: any) {

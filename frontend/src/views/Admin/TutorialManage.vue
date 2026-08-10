@@ -16,6 +16,11 @@ const tutorials = ref<Tutorial[]>([])
 const tags = ref<Tag[]>([])
 const loading = ref(false)
 
+const draggingTutorialId = ref<string | null>(null)
+const dragOverTutorialId = ref<string | null>(null)
+const orderDirty = ref(false)
+const orderSaving = ref(false)
+
 // Combined Create/Edit form
 const formModalVisible = ref(false)
 const isEdit = ref(false)
@@ -81,6 +86,7 @@ async function loadTutorials() {
   try {
     const { data } = await adminApi.listTutorials()
     tutorials.value = data || []
+    orderDirty.value = false
   } catch {
     tutorials.value = []
   }
@@ -338,6 +344,54 @@ function getRoleTags(t: Tutorial) {
     .filter(name => name && roleCategories.includes(name))
 }
 
+const canReorderTutorials = computed(() => sceneFilter.value === '全部' && roleFilter.value === '全部')
+
+function startTutorialDrag(event: DragEvent, id: string) {
+  if (!canReorderTutorials.value) {
+    event.preventDefault()
+    return
+  }
+  draggingTutorialId.value = id
+  dragOverTutorialId.value = id
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', id)
+  }
+}
+
+function dragTutorialInto(targetId: string) {
+  if (!canReorderTutorials.value || !draggingTutorialId.value || draggingTutorialId.value === targetId) return
+  const list = [...tutorials.value]
+  const from = list.findIndex(t => t.id === draggingTutorialId.value)
+  const target = list.findIndex(t => t.id === targetId)
+  if (from < 0 || target < 0) return
+
+  const [dragged] = list.splice(from, 1)
+  list.splice(target, 0, dragged)
+  tutorials.value = list.map((t, idx) => ({ ...t, sortOrder: idx }))
+  orderDirty.value = true
+  dragOverTutorialId.value = targetId
+}
+
+function finishTutorialDrag() {
+  draggingTutorialId.value = null
+  dragOverTutorialId.value = null
+}
+
+async function saveTutorialOrder() {
+  orderSaving.value = true
+  try {
+    await adminApi.reorderTutorials(tutorials.value.map(t => t.id))
+    orderDirty.value = false
+    message.success('教程排序保存成功')
+    await loadTutorials()
+  } catch (err: any) {
+    message.error(err.response?.data?.error || '教程排序保存失败')
+  } finally {
+    orderSaving.value = false
+  }
+}
+
 onMounted(() => {
   loadTutorials()
   loadTags()
@@ -351,7 +405,8 @@ onMounted(() => {
       <div class="header-left">
         <h2>AI 场景内容管理</h2>
       </div>
-      <div class="header-right" style="display: flex; gap: 12px;">
+      <div class="header-right" style="display: flex; gap: 12px; align-items: center;">
+        <n-button secondary size="large" :loading="orderSaving" :disabled="!orderDirty" @click="saveTutorialOrder">保存排序</n-button>
         <input
           ref="mdFileInput"
           type="file"
@@ -407,7 +462,8 @@ onMounted(() => {
       <table class="cases-table">
         <thead>
           <tr>
-            <th style="width: 38%">案例名称</th>
+            <th style="width: 6%">排序</th>
+            <th style="width: 32%">案例名称</th>
             <th style="width: 15%">场景类别</th>
             <th style="width: 15%">岗位适配</th>
             <th style="width: 12%">发布日期</th>
@@ -416,7 +472,30 @@ onMounted(() => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="t in paginatedTutorials" :key="t.id">
+          <tr
+            v-for="t in paginatedTutorials"
+            :key="t.id"
+            :class="{ dragging: draggingTutorialId === t.id, 'drag-over': dragOverTutorialId === t.id }"
+            @dragenter.prevent="dragTutorialInto(t.id)"
+            @dragover.prevent
+            @drop.prevent="finishTutorialDrag"
+          >
+            <!-- 0. Drag Handle -->
+            <td>
+              <button
+                class="row-drag-handle"
+                type="button"
+                :draggable="canReorderTutorials"
+                :disabled="!canReorderTutorials"
+                :aria-label="`拖拽调整 ${t.title} 的顺序`"
+                title="按住拖拽调整顺序"
+                @click.stop
+                @dragstart="startTutorialDrag($event, t.id)"
+                @dragend="finishTutorialDrag"
+              >
+                <span aria-hidden="true">⠿</span>
+              </button>
+            </td>
             <!-- 1. 案例名称 (Icon + Title + Desc) -->
             <td>
               <div class="case-name-cell">
@@ -1278,5 +1357,42 @@ onMounted(() => {
   .modal-footer > * {
     flex: 1;
   }
+}
+
+/* Drag and Drop Reordering */
+.cases-table tr.dragging {
+  opacity: 0.45;
+  background: rgba(37, 99, 235, 0.04);
+}
+.cases-table tr.drag-over {
+  border-bottom: 2px solid rgba(92, 235, 212, 0.72) !important;
+  background: rgba(92, 235, 212, 0.04);
+}
+.row-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: #55baff;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: grab;
+  font-size: 18px;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+.row-drag-handle:hover:not(:disabled) {
+  color: #65ead5;
+  background: rgba(92, 235, 212, 0.08);
+}
+.row-drag-handle:active {
+  cursor: grabbing;
+}
+.row-drag-handle:disabled {
+  opacity: 0.25;
+  color: var(--tech-text-muted);
+  cursor: not-allowed;
 }
 </style>

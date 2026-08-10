@@ -386,12 +386,49 @@ router.get('/tutorials', requireAuth, requireAdmin, async (req: AuthenticatedReq
       include: {
         tags: true
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'desc' }
+      ]
     })
     return res.status(200).json(tutorials)
   } catch (err: any) {
     console.error('Admin list tutorials error:', err)
     return res.status(500).json({ error: '服务器内部错误' })
+  }
+})
+
+// PUT /api/admin/tutorials/reorder — atomically persist the complete tutorial order.
+router.put('/tutorials/reorder', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : []
+  if (!ids.length || new Set(ids).size !== ids.length) {
+    return res.status(400).json({ error: '排序列表不能为空或包含重复项' })
+  }
+
+  try {
+    const dbTutorials = await prisma.tutorial.findMany({
+      select: { id: true }
+    })
+    const dbTutorialIds = new Set(dbTutorials.map(t => t.id))
+    if (dbTutorials.length !== ids.length || ids.some((id: string) => !dbTutorialIds.has(id))) {
+      return res.status(400).json({ error: '请提交完整且有效的教程排序列表' })
+    }
+
+    await prisma.$transaction(ids.map((id: string, index: number) => (
+      prisma.tutorial.update({ where: { id }, data: { sortOrder: index } })
+    )))
+
+    const ordered = await prisma.tutorial.findMany({
+      include: { tags: true },
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'desc' }
+      ]
+    })
+    return res.status(200).json(ordered)
+  } catch (err: any) {
+    console.error('Admin reorder tutorials error:', err)
+    return res.status(500).json({ error: '教程排序保存失败' })
   }
 })
 
@@ -434,12 +471,48 @@ router.put('/users/:id/role', requireAuth, requireAdmin, async (req: Authenticat
 router.get('/knowledge', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const docs = await prisma.knowledgeDoc.findMany({
-      orderBy: { createdAt: 'desc' },
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'desc' }
+      ],
     })
     return res.status(200).json(docs)
   } catch (err: any) {
     console.error('Admin list knowledge docs error:', err)
     return res.status(500).json({ error: '服务器内部错误' })
+  }
+})
+
+// PUT /api/admin/knowledge/reorder — atomically persist the complete knowledge documents order.
+router.put('/knowledge/reorder', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : []
+  if (!ids.length || new Set(ids).size !== ids.length) {
+    return res.status(400).json({ error: '排序列表不能为空或包含重复项' })
+  }
+
+  try {
+    const dbDocs = await prisma.knowledgeDoc.findMany({
+      select: { id: true }
+    })
+    const dbDocIds = new Set(dbDocs.map(d => d.id))
+    if (dbDocs.length !== ids.length || ids.some((id: string) => !dbDocIds.has(id))) {
+      return res.status(400).json({ error: '请提交完整且有效的知识库文档排序列表' })
+    }
+
+    await prisma.$transaction(ids.map((id: string, index: number) => (
+      prisma.knowledgeDoc.update({ where: { id }, data: { sortOrder: index } })
+    )))
+
+    const ordered = await prisma.knowledgeDoc.findMany({
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'desc' }
+      ]
+    })
+    return res.status(200).json(ordered)
+  } catch (err: any) {
+    console.error('Admin reorder knowledge docs error:', err)
+    return res.status(500).json({ error: '知识库文档排序保存失败' })
   }
 })
 

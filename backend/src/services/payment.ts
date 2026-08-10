@@ -22,6 +22,7 @@ interface PaymentConfig {
   merchantSerial: string
   notifyUrl: string
   refundNotifyUrl: string
+  miniAppSecret: string
 }
 
 interface WechatTransaction {
@@ -64,6 +65,7 @@ function getConfig(): PaymentConfig {
     merchantSerial: merchantCertificate.serialNumber,
     notifyUrl: requiredEnv('WECHAT_PAY_NOTIFY_URL'),
     refundNotifyUrl: requiredEnv('WECHAT_PAY_REFUND_NOTIFY_URL'),
+    miniAppSecret: requiredEnv('WECHAT_MINI_APP_SECRET'),
   }
 
   if (Buffer.byteLength(cachedConfig.apiV3Key) !== 32) {
@@ -217,6 +219,57 @@ export async function createNativeOrder(userId: string, clientIp?: string) {
       data: { status: 'NOTPAY', codeUrl: result.code_url },
     })
     return serializeOrder(updated)
+  } catch (error) {
+    await prisma.paymentOrder.update({ where: { id: order.id }, data: { status: 'FAILED' } }).catch(() => {})
+    throw error
+  }
+}
+
+type MiniSessionResponse = { openid?: string; session_key?: string; errcode?: number; errmsg?: string }
+
+async function resolveMiniProgramOpenId(code: string): Promise<string> {
+  const result = await axios.get<MiniSessionResponse>('https://api.weixin.qq.com/sns/jscode2session', {
+    params: { appid: getConfig().appId, secret: getConfig().miniAppSecret, js_code: code, grant_type: 'authorization_code' },
+    timeout: 10_000,
+  })
+  if (result.data?.openid) return result.data.openid
+  throw new Error(`微信登录凭证无效${result.data?.errmsg ? `：${result.data.errmsg}` : ''}`)
+}
+
+function createMiniPaySignature(prepayId: string) {
+  const config = getConfig()
+  const timeStamp = Math.floor(Date.now() / 1000).toString()
+  const nonceStr = crypto.randomBytes(16).toString('hex')
+  const packageValue = `prepay_id=${prepayId}`
+  const paySign = signMessage(`${config.appId}\n${timeStamp}\n${nonceStr}\n${packageValue}\n`)
+  return { timeStamp, nonceStr, package: packageValue, signType: 'RSA', paySign }
+}
+
+export async function createMiniOrder(userId: string, code: string, clientIp?: string) {
+  if (!code || code.length > 512) throw new Error('缺少微信登录凭证')
+  const openid = await resolveMiniProgramOpenId(code)
+  const now = new Date()
+  const expiresAt = new Date(now.getTime() + ORDER_TTL_MINUTES * 60_000)
+  const order = await prisma.paymentOrder.create({
+    data: { outTradeNo: makeOutTradeNo(), userId, amount: VIP_PRICE_FEN, status: 'CREATING', expiresAt },
+  })
+  try {
+    const config = getConfig()
+    const requestBody: Record<string, unknown> = {
+      appid: config.appId,
+      mchid: config.mchId,
+      description: 'AI应用学堂年度VIP会员',
+      out_trade_no: order.outTradeNo,
+      time_expire: formatRfc3339(expiresAt),
+      attach: userId,
+      notify_url: config.notifyUrl,
+      amount: { total: VIP_PRICE_FEN, currency: 'CNY' },
+      payer: { openid },
+    }
+    if (clientIp) requestBody.scene_info = { payer_client_ip: clientIp }
+    const result = await requestWechat<{ prepay_id: string }>('POST', '/v3/pay/transactions/jsapi', requestBody)
+    await prisma.paymentOrder.update({ where: { id: order.id }, data: { status: 'NOTPAY' } })
+    return { orderId: order.outTradeNo, amount: VIP_PRICE_FEN / 100, amountFen: VIP_PRICE_FEN, status: 'NOTPAY', expiresAt: expiresAt.toISOString(), ...createMiniPaySignature(result.prepay_id) }
   } catch (error) {
     await prisma.paymentOrder.update({ where: { id: order.id }, data: { status: 'FAILED' } }).catch(() => {})
     throw error

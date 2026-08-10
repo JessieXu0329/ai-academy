@@ -4,6 +4,7 @@ import { AuthenticatedRequest } from '../types'
 import {
   applyRefundSuccess,
   createNativeOrder,
+  createMiniOrder,
   decryptNotificationResource,
   getOrderStatus,
   handlePaymentSuccess,
@@ -36,6 +37,16 @@ router.post('/native/orders', requireAuth, async (req: AuthenticatedRequest, res
   }
 })
 
+router.post('/mini/orders', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : ''
+    if (!code) return res.status(400).json({ error: '缺少微信登录凭证 code' })
+    return res.status(201).json(await createMiniOrder(req.user!.userId, code, clientIp(req)))
+  } catch (error: any) {
+    return paymentError(res, error, '创建小程序支付订单失败')
+  }
+})
+
 // 前端轮询订单状态；后端会按频率限制主动向微信查单。
 router.get('/native/orders/:orderId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -44,6 +55,16 @@ router.get('/native/orders/:orderId', requireAuth, async (req: AuthenticatedRequ
     return res.status(200).json(order)
   } catch (error: any) {
     return paymentError(res, error, '查询微信支付订单失败')
+  }
+})
+
+router.get('/mini/orders/:orderId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const order = await getOrderStatus(req.user!.userId, req.params.orderId)
+    if (!order) return res.status(404).json({ error: '支付订单不存在' })
+    return res.status(200).json(order)
+  } catch (error: any) {
+    return paymentError(res, error, '查询小程序支付订单失败')
   }
 })
 

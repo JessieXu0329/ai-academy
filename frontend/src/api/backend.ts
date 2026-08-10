@@ -121,7 +121,10 @@ export const adminApi = {
   listTutorials: () => backendApi.get('/api/admin/tutorials'),
   createTutorial: (data: any) => backendApi.post('/api/admin/tutorials', data),
   updateTutorial: (id: string, data: any) => backendApi.put(`/api/admin/tutorials/${id}`, data),
+  reorderTutorials: (ids: string[]) => backendApi.put('/api/admin/tutorials/reorder', { ids }),
   deleteTutorial: (id: string) => backendApi.delete(`/api/admin/tutorials/${id}`),
+
+  reorderKnowledge: (ids: string[]) => backendApi.put('/api/admin/knowledge/reorder', { ids }),
 
   listSceneGallery: () => backendApi.get('/api/admin/scene-gallery'),
   updateSceneGallery: (images: Array<{ id: string; title: string; url: string; sortOrder?: number }>) =>

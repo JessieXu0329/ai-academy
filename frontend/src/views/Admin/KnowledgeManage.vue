@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { backendApi } from '../../api/backend'
+import { backendApi, adminApi } from '../../api/backend'
 import { useMessage } from 'naive-ui'
 
 interface KnowledgeDoc {
@@ -22,6 +22,11 @@ const docs = ref<KnowledgeDoc[]>([])
 const loading = ref(false)
 const searchQuery = ref('')
 const categoryFilter = ref('全部')
+
+const draggingId = ref<string | null>(null)
+const dragOverId = ref<string | null>(null)
+const orderDirty = ref(false)
+const orderSaving = ref(false)
 
 const categorySelectOptions = [
   { label: '通用', value: '通用' },
@@ -62,6 +67,7 @@ async function loadDocs() {
   try {
     const { data } = await backendApi.get('/api/admin/knowledge')
     docs.value = data || []
+    orderDirty.value = false
   } catch (err: any) {
     message.error(err.response?.data?.error || '加载知识库列表失败')
     docs.value = []
@@ -219,6 +225,54 @@ async function handleDeleteDoc(id: string) {
   }
 }
 
+const canReorderDocs = computed(() => categoryFilter.value === '全部' && !searchQuery.value.trim())
+
+function startDrag(event: DragEvent, id: string) {
+  if (!canReorderDocs.value) {
+    event.preventDefault()
+    return
+  }
+  draggingId.value = id
+  dragOverId.value = id
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', id)
+  }
+}
+
+function dragInto(targetId: string) {
+  if (!canReorderDocs.value || !draggingId.value || draggingId.value === targetId) return
+  const list = [...docs.value]
+  const from = list.findIndex(d => d.id === draggingId.value)
+  const target = list.findIndex(d => d.id === targetId)
+  if (from < 0 || target < 0) return
+
+  const [dragged] = list.splice(from, 1)
+  list.splice(target, 0, dragged)
+  docs.value = list.map((d, idx) => ({ ...d, sortOrder: idx }))
+  orderDirty.value = true
+  dragOverId.value = targetId
+}
+
+function finishDrag() {
+  draggingId.value = null
+  dragOverId.value = null
+}
+
+async function saveDocOrder() {
+  orderSaving.value = true
+  try {
+    await adminApi.reorderKnowledge(docs.value.map(d => d.id))
+    orderDirty.value = false
+    message.success('知识库排序保存成功')
+    await loadDocs()
+  } catch (err: any) {
+    message.error(err.response?.data?.error || '知识库排序保存失败')
+  } finally {
+    orderSaving.value = false
+  }
+}
+
 onMounted(() => {
   loadDocs()
 })
@@ -235,7 +289,8 @@ onMounted(() => {
         </div>
         <p class="header-sub">轻松上传与编辑专供前端展示的 Markdown 文章与架构笔记，完全独立于教程系统。</p>
       </div>
-      <div class="header-right">
+      <div class="header-right" style="display: flex; gap: 12px; align-items: center;">
+        <n-button secondary size="medium" :loading="orderSaving" :disabled="!orderDirty" @click="saveDocOrder">保存排序</n-button>
         <input
           ref="mdFileInput"
           type="file"
@@ -302,6 +357,7 @@ onMounted(() => {
         <table class="doc-styled-table">
           <thead>
             <tr>
+              <th style="width: 60px">排序</th>
               <th style="width: 260px">文档标题</th>
               <th style="width: 120px">所属分类</th>
               <th>关联标签</th>
@@ -312,7 +368,30 @@ onMounted(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="doc in filteredDocs" :key="doc.id">
+            <tr
+              v-for="doc in filteredDocs"
+              :key="doc.id"
+              :class="{ dragging: draggingId === doc.id, 'drag-over': dragOverId === doc.id }"
+              @dragenter.prevent="dragInto(doc.id)"
+              @dragover.prevent
+              @drop.prevent="finishDrag"
+            >
+              <!-- 0. Drag Handle -->
+              <td>
+                <button
+                  class="row-drag-handle"
+                  type="button"
+                  :draggable="canReorderDocs"
+                  :disabled="!canReorderDocs"
+                  :aria-label="`拖拽调整 ${doc.title} 的顺序`"
+                  title="按住拖拽调整顺序"
+                  @click.stop
+                  @dragstart="startDrag($event, doc.id)"
+                  @dragend="finishDrag"
+                >
+                  <span aria-hidden="true">⠿</span>
+                </button>
+              </td>
               <td class="td-title">
                 <div class="title-flex">
                   <span class="doc-icon">📄</span>
@@ -691,5 +770,42 @@ onMounted(() => {
   .modal-custom-footer > * {
     flex: 1;
   }
+}
+
+/* Drag and Drop Reordering */
+.doc-styled-table tr.dragging {
+  opacity: 0.45;
+  background: rgba(37, 99, 235, 0.04);
+}
+.doc-styled-table tr.drag-over {
+  border-bottom: 2px solid rgba(92, 235, 212, 0.72) !important;
+  background: rgba(92, 235, 212, 0.04);
+}
+.row-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: #55baff;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: grab;
+  font-size: 18px;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+.row-drag-handle:hover:not(:disabled) {
+  color: #65ead5;
+  background: rgba(92, 235, 212, 0.08);
+}
+.row-drag-handle:active {
+  cursor: grabbing;
+}
+.row-drag-handle:disabled {
+  opacity: 0.25;
+  color: var(--tech-text-muted);
+  cursor: not-allowed;
 }
 </style>
