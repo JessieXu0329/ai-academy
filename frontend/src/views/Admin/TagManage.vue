@@ -22,6 +22,10 @@ const toolForm = ref({
 })
 const modalLoading = ref(false)
 const uploadLoading = ref(false)
+const orderSaving = ref(false)
+const orderDirty = ref(false)
+const draggingToolId = ref<string | null>(null)
+const dragOverToolId = ref<string | null>(null)
 
 const CATEGORY_OPTIONS = [
   { label: '对话助手', value: '对话助手' },
@@ -64,10 +68,15 @@ const filteredToolList = computed(() => {
     return matchesCategory && matchesKeyword
   })
 })
+const canReorderTools = computed(() => !categoryFilter.value && !searchQuery.value.trim())
 
 function resetFilters() {
   categoryFilter.value = ''
   searchQuery.value = ''
+}
+
+function toolPosition(id: string) {
+  return toolList.value.findIndex((tool) => tool.id === id) + 1
 }
 
 async function loadTags() {
@@ -75,6 +84,7 @@ async function loadTags() {
   try {
     const { data } = await adminApi.listTags()
     tags.value = data || []
+    orderDirty.value = false
   } catch {
     tags.value = []
   }
@@ -165,6 +175,53 @@ async function handleDeleteTool(id: string) {
   }
 }
 
+function startToolDrag(event: DragEvent, id: string) {
+  if (!canReorderTools.value) {
+    event.preventDefault()
+    return
+  }
+  draggingToolId.value = id
+  dragOverToolId.value = id
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', id)
+  }
+}
+
+function dragToolInto(targetId: string) {
+  if (!canReorderTools.value || !draggingToolId.value || draggingToolId.value === targetId) return
+  const tools = [...toolList.value]
+  const from = tools.findIndex((tool) => tool.id === draggingToolId.value)
+  const target = tools.findIndex((tool) => tool.id === targetId)
+  if (from < 0 || target < 0) return
+
+  const [dragged] = tools.splice(from, 1)
+  tools.splice(target, 0, dragged)
+  const reordered = tools.map((tool, index) => ({ ...tool, sortOrder: index }))
+  let toolIndex = 0
+  tags.value = tags.value.map((tag) => tag.type === 'tool' ? reordered[toolIndex++] : tag)
+  orderDirty.value = true
+  dragOverToolId.value = targetId
+}
+
+function finishToolDrag() {
+  draggingToolId.value = null
+  dragOverToolId.value = null
+}
+
+async function saveToolOrder() {
+  orderSaving.value = true
+  try {
+    await adminApi.reorderTags(toolList.value.map((tool) => tool.id))
+    orderDirty.value = false
+    await loadTags()
+  } catch (err: any) {
+    alert(err.response?.data?.error || 'AI 工具排序保存失败')
+  } finally {
+    orderSaving.value = false
+  }
+}
+
 
 
 onMounted(() => {
@@ -180,9 +237,12 @@ onMounted(() => {
         <h2 class="title">AI 工具库管理</h2>
         <p class="subtitle">在这里统一管理全站 AI 工具，包括上传图标、配置 AI 名称、描述及官网链接。</p>
       </div>
-      <n-button type="primary" size="large" round class="add-btn" @click="openCreateTool">
-        + 新增 AI 工具
-      </n-button>
+      <div class="header-actions">
+        <n-button secondary size="large" :loading="orderSaving" :disabled="!orderDirty" @click="saveToolOrder">保存排序</n-button>
+        <n-button type="primary" size="large" round class="add-btn" @click="openCreateTool">
+          + 新增 AI 工具
+        </n-button>
+      </div>
     </div>
 
     <div class="tool-filter-bar">
@@ -210,7 +270,7 @@ onMounted(() => {
           清除筛选
         </n-button>
       </div>
-      <span class="filter-summary">共 {{ toolList.length }} 个工具，当前显示 {{ filteredToolList.length }} 个</span>
+      <span class="filter-summary">{{ canReorderTools ? '拖拽左侧手柄调整顺序' : '清除筛选后可拖拽排序' }} · 共 {{ toolList.length }} 个工具，当前显示 {{ filteredToolList.length }} 个</span>
     </div>
 
     <!-- AI Tools Card Table -->
@@ -223,7 +283,26 @@ onMounted(() => {
         </n-empty>
       </div>
       <div v-else class="tool-grid">
-        <div v-for="tool in filteredToolList" :key="tool.id" class="tool-manage-item">
+        <div
+          v-for="tool in filteredToolList"
+          :key="tool.id"
+          class="tool-manage-item"
+          :class="{ dragging: draggingToolId === tool.id, 'drag-over': dragOverToolId === tool.id }"
+          @dragenter.prevent="dragToolInto(tool.id)"
+          @dragover.prevent
+          @drop.prevent="finishToolDrag"
+        >
+          <button
+            class="tool-drag-handle"
+            type="button"
+            :draggable="canReorderTools"
+            :disabled="!canReorderTools"
+            :aria-label="`拖拽调整 ${tool.name} 的顺序`"
+            title="按住拖拽调整顺序"
+            @click.stop
+            @dragstart="startToolDrag($event, tool.id)"
+            @dragend="finishToolDrag"
+          ><span aria-hidden="true">⠿</span>{{ toolPosition(tool.id) }}</button>
           <div class="item-left">
             <div class="icon-wrapper">
               <img v-if="tool.icon" :src="tool.icon" class="icon-img" />
@@ -242,7 +321,7 @@ onMounted(() => {
               <n-tag v-for="cat in (tool.category || '').split(',')" :key="cat" size="small" type="primary" round class="cat-badge">
                 {{ cat.trim() }}
               </n-tag>
-              <span class="sort-tag">#{{ tool.sortOrder }}</span>
+              <span class="sort-tag">#{{ toolPosition(tool.id) }}</span>
             </div>
             <p class="tool-desc">{{ tool.description || '暂无详细描述' }}</p>
             <div v-if="tool.url" class="url-row">
@@ -325,10 +404,6 @@ onMounted(() => {
           />
         </n-form-item>
 
-        <!-- 6. 排序号 -->
-        <n-form-item label="排序权重">
-          <n-input-number v-model:value="toolForm.sortOrder" :min="0" style="width: 120px;" />
-        </n-form-item>
       </n-form>
 
       <template #footer>
@@ -376,6 +451,7 @@ onMounted(() => {
   color: #ffffff !important;
   box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
 }
+.header-actions { display: flex; align-items: center; gap: 10px; }
 
 .tool-filter-bar {
   display: flex;
@@ -441,6 +517,13 @@ onMounted(() => {
   border-color: rgba(37, 99, 235, 0.3);
   box-shadow: 0 4px 16px rgba(37, 99, 235, 0.08);
 }
+.tool-manage-item.dragging { opacity: .45; }
+.tool-manage-item.drag-over { border-color: rgba(92, 235, 212, .72); }
+.tool-drag-handle { display: flex; align-items: center; flex-direction: column; gap: 2px; flex: 0 0 36px; padding: 5px 2px; color: #55baff; background: transparent; border: 0; border-radius: 7px; cursor: grab; font: 700 11px 'Fira Code', monospace; }
+.tool-drag-handle span { font-family: sans-serif; font-size: 21px; line-height: .8; }
+.tool-drag-handle:hover:not(:disabled) { color: #65ead5; background: rgba(92, 235, 212, .08); }
+.tool-drag-handle:active { cursor: grabbing; }
+.tool-drag-handle:disabled { opacity: .35; cursor: not-allowed; }
 
 .icon-wrapper {
   width: 56px;
@@ -574,6 +657,8 @@ onMounted(() => {
   .add-btn {
     align-self: flex-start;
   }
+
+  .header-actions { align-items: stretch; flex-wrap: wrap; }
 
   .filter-controls {
     flex-wrap: wrap;

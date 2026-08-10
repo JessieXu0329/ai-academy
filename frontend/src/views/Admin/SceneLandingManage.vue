@@ -16,6 +16,8 @@ const images = ref<SceneImage[]>([])
 const loading = ref(false)
 const uploading = ref(false)
 const saving = ref(false)
+const draggingId = ref<string | null>(null)
+const dragOverId = ref<string | null>(null)
 
 async function loadImages() {
   loading.value = true
@@ -54,12 +56,30 @@ async function uploadImages(event: Event) {
   }
 }
 
-function moveImage(index: number, offset: number) {
-  const target = index + offset
-  if (target < 0 || target >= images.value.length) return
+function startDrag(event: DragEvent, id: string) {
+  draggingId.value = id
+  dragOverId.value = id
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', id)
+  }
+}
+
+function dragInto(targetId: string) {
+  if (!draggingId.value || draggingId.value === targetId) return
+  const from = images.value.findIndex((item) => item.id === draggingId.value)
+  const target = images.value.findIndex((item) => item.id === targetId)
+  if (from < 0 || target < 0) return
   const next = [...images.value]
-  ;[next[index], next[target]] = [next[target], next[index]]
-  images.value = next
+  const [dragged] = next.splice(from, 1)
+  next.splice(target, 0, dragged)
+  images.value = next.map((item, index) => ({ ...item, sortOrder: index }))
+  dragOverId.value = targetId
+}
+
+function finishDrag() {
+  draggingId.value = null
+  dragOverId.value = null
 }
 
 function removeImage(index: number) {
@@ -97,7 +117,7 @@ onMounted(loadImages)
         <div class="gallery-toolbar">
           <div>
             <strong>场景图片库</strong>
-            <p>推荐上传 3:4 竖图，前台仅展示这里发布的图片。</p>
+            <p>推荐上传 3:4 竖图，拖拽卡片左上角手柄调整前台展示顺序。</p>
           </div>
           <div class="toolbar-actions">
             <label class="upload-button">
@@ -111,12 +131,28 @@ onMounted(loadImages)
         <n-spin :show="loading">
           <n-empty v-if="!loading && !images.length" description="尚未上传场景图片" class="gallery-empty" />
           <div v-else class="admin-gallery-grid">
-            <article v-for="(image, index) in images" :key="image.id" class="admin-gallery-card">
+            <article
+              v-for="(image, index) in images"
+              :key="image.id"
+              class="admin-gallery-card"
+              :class="{ dragging: draggingId === image.id, 'drag-over': dragOverId === image.id }"
+              @dragenter.prevent="dragInto(image.id)"
+              @dragover.prevent
+              @drop.prevent="finishDrag"
+            >
+              <button
+                class="gallery-drag-handle"
+                type="button"
+                draggable="true"
+                :aria-label="`拖拽调整第 ${index + 1} 张图片顺序`"
+                title="按住拖拽调整顺序"
+                @click.stop
+                @dragstart="startDrag($event, image.id)"
+                @dragend="finishDrag"
+              ><span aria-hidden="true">⠿</span>{{ index + 1 }}</button>
               <img :src="formatImageUrl(image.url)" :alt="image.title || `场景图片 ${index + 1}`" />
               <n-input v-model:value="image.title" placeholder="图片标题（可选）" />
               <div class="image-actions">
-                <n-button size="small" :disabled="index === 0" @click="moveImage(index, -1)">上移</n-button>
-                <n-button size="small" :disabled="index === images.length - 1" @click="moveImage(index, 1)">下移</n-button>
                 <n-button size="small" type="error" secondary @click="removeImage(index)">删除</n-button>
               </div>
             </article>
@@ -142,7 +178,12 @@ onMounted(loadImages)
 .upload-button { display: inline-flex; align-items: center; min-height: 34px; padding: 0 15px; color: #eaf7ff; background: rgba(66, 165, 255, .14); border: 1px solid rgba(113, 189, 255, .34); border-radius: 7px; cursor: pointer; font-size: 14px; }
 .gallery-empty { margin: 64px 0; }
 .admin-gallery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.admin-gallery-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--tech-surface); border: 1px solid rgba(126, 174, 219, .2); border-radius: 8px; }
+.admin-gallery-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--tech-surface); border: 1px solid rgba(126, 174, 219, .2); border-radius: 8px; transition: border-color .16s ease, opacity .16s ease, transform .16s ease; }
+.admin-gallery-card.dragging { opacity: .45; transform: scale(.98); }
+.admin-gallery-card.drag-over { border-color: rgba(92, 235, 212, .72); }
+.gallery-drag-handle { position: absolute; z-index: 2; top: 19px; left: 19px; display: inline-flex; align-items: center; gap: 5px; min-width: 46px; height: 30px; padding: 0 8px; color: #eaf8ff; background: rgba(7, 24, 46, .82); border: 1px solid rgba(113, 189, 255, .34); border-radius: 7px; cursor: grab; font: 700 12px 'Fira Code', monospace; backdrop-filter: blur(7px); }
+.gallery-drag-handle span { font-family: sans-serif; font-size: 18px; }
+.gallery-drag-handle:active { cursor: grabbing; }
 .admin-gallery-card > img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: #0d1c31; }
 .image-actions { display: flex; gap: 7px; }
 @media (max-width: 1000px) { .admin-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

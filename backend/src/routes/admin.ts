@@ -105,6 +105,34 @@ router.post('/tags', requireAuth, requireAdmin, async (req: AuthenticatedRequest
   }
 })
 
+// PUT /api/admin/tags/reorder — atomically persist the complete tool order.
+router.put('/tags/reorder', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : []
+  if (!ids.length || new Set(ids).size !== ids.length) {
+    return res.status(400).json({ error: '排序列表不能为空或包含重复项' })
+  }
+
+  try {
+    const tools = await prisma.tag.findMany({
+      where: { type: 'tool' },
+      select: { id: true },
+    })
+    const toolIds = new Set(tools.map((tool) => tool.id))
+    if (tools.length !== ids.length || ids.some((id: string) => !toolIds.has(id))) {
+      return res.status(400).json({ error: '请提交完整且有效的 AI 工具排序列表' })
+    }
+
+    await prisma.$transaction(ids.map((id: string, index: number) => (
+      prisma.tag.update({ where: { id }, data: { sortOrder: index } })
+    )))
+    const ordered = await prisma.tag.findMany({ where: { type: 'tool' }, orderBy: { sortOrder: 'asc' } })
+    return res.status(200).json(ordered)
+  } catch (err: any) {
+    console.error('Admin reorder tags error:', err)
+    return res.status(500).json({ error: 'AI 工具排序保存失败' })
+  }
+})
+
 // PUT /api/admin/tags/:id — update tag
 router.put('/tags/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const { name, type, icon, description, category, parentId, sortOrder, url } = req.body

@@ -21,6 +21,8 @@ const uploadProgress = ref(0)
 const newTitle = ref('')
 const newDescription = ref('')
 const selectedFile = ref<File | null>(null)
+const draggingId = ref<string | null>(null)
+const dragOverId = ref<string | null>(null)
 const selectedFileName = computed(() => selectedFile.value?.name || '选择 MP3 文件')
 
 async function loadPodcasts() {
@@ -105,12 +107,30 @@ async function saveChanges() {
   }
 }
 
-function moveItem(index: number, offset: number) {
-  const target = index + offset
-  if (target < 0 || target >= podcasts.value.length) return
+function startDrag(event: DragEvent, id: string) {
+  draggingId.value = id
+  dragOverId.value = id
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', id)
+  }
+}
+
+function dragInto(targetId: string) {
+  if (!draggingId.value || draggingId.value === targetId) return
+  const from = podcasts.value.findIndex((item) => item.id === draggingId.value)
+  const target = podcasts.value.findIndex((item) => item.id === targetId)
+  if (from < 0 || target < 0) return
   const next = [...podcasts.value]
-  ;[next[index], next[target]] = [next[target], next[index]]
-  podcasts.value = next
+  const [dragged] = next.splice(from, 1)
+  next.splice(target, 0, dragged)
+  podcasts.value = next.map((item, index) => ({ ...item, sortOrder: index }))
+  dragOverId.value = targetId
+}
+
+function finishDrag() {
+  draggingId.value = null
+  dragOverId.value = null
 }
 
 function removeItem(index: number) {
@@ -168,7 +188,7 @@ onMounted(loadPodcasts)
       <div class="section-heading list-heading">
         <div>
           <strong>已发布节目</strong>
-          <p>共 {{ podcasts.length }} 期，可调整顺序或修改文字后统一保存。</p>
+          <p>共 {{ podcasts.length }} 期，拖拽左侧手柄调整顺序，修改后统一保存。</p>
         </div>
         <n-button type="primary" :loading="saving" :disabled="!podcasts.length" @click="saveChanges">保存修改</n-button>
       </div>
@@ -176,16 +196,34 @@ onMounted(loadPodcasts)
       <n-spin :show="loading">
         <n-empty v-if="!loading && !podcasts.length" description="尚未发布播客节目" class="empty-list" />
         <div v-else class="episode-admin-list">
-          <article v-for="(item, index) in podcasts" :key="item.id" class="episode-admin-row">
-            <div class="drag-order">{{ String(index + 1).padStart(2, '0') }}</div>
+          <article
+            v-for="(item, index) in podcasts"
+            :key="item.id"
+            class="episode-admin-row"
+            :class="{ dragging: draggingId === item.id, 'drag-over': dragOverId === item.id }"
+            @dragenter.prevent="dragInto(item.id)"
+            @dragover.prevent
+            @drop.prevent="finishDrag"
+          >
+            <button
+              class="drag-handle"
+              type="button"
+              draggable="true"
+              :aria-label="`拖拽调整第 ${index + 1} 期节目顺序`"
+              title="按住拖拽调整顺序"
+              @click.stop
+              @dragstart="startDrag($event, item.id)"
+              @dragend="finishDrag"
+            >
+              <span class="grip" aria-hidden="true">⠿</span>
+              <span>{{ String(index + 1).padStart(2, '0') }}</span>
+            </button>
             <div class="episode-editor">
               <n-input v-model:value="item.title" maxlength="100" placeholder="节目标题" class="title-input" />
               <n-input v-model:value="item.description" type="textarea" autosize maxlength="1000" placeholder="节目简介（可选）" />
               <audio :src="formatImageUrl(item.audioUrl)" controls preload="metadata">您的浏览器不支持音频播放。</audio>
             </div>
             <div class="row-actions">
-              <n-button size="small" :disabled="index === 0" @click="moveItem(index, -1)">上移</n-button>
-              <n-button size="small" :disabled="index === podcasts.length - 1" @click="moveItem(index, 1)">下移</n-button>
               <n-popconfirm positive-text="删除" negative-text="取消" @positive-click="removeItem(index)">
                 <template #trigger><n-button size="small" type="error" secondary>删除</n-button></template>
                 删除后需点击“保存修改”才会从前台移除。
@@ -223,7 +261,12 @@ onMounted(loadPodcasts)
 .upload-progress { grid-column: 1 / -1; }
 .episode-admin-list { border-top: 1px solid rgba(126, 174, 219, .17); }
 .episode-admin-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 14px; padding: 18px 0; border-bottom: 1px solid rgba(126, 174, 219, .17); }
-.drag-order { padding-top: 8px; color: #55baff; font-family: 'Fira Code', monospace; font-size: 13px; font-weight: 700; }
+.drag-handle { display: flex; align-items: center; flex-direction: column; gap: 3px; align-self: start; padding: 5px 3px; color: #55baff; background: transparent; border: 0; border-radius: 6px; cursor: grab; font-family: 'Fira Code', monospace; font-size: 12px; font-weight: 700; }
+.drag-handle:hover { color: #65ead5; background: rgba(92, 235, 212, .08); }
+.drag-handle:active { cursor: grabbing; }
+.grip { font-family: sans-serif; font-size: 20px; line-height: .8; }
+.episode-admin-row.dragging { opacity: .45; }
+.episode-admin-row.drag-over { border-color: rgba(92, 235, 212, .65); background: rgba(92, 235, 212, .04); }
 .episode-editor { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .episode-editor audio { width: 100%; height: 38px; color-scheme: dark; }
 .title-input { font-weight: 700; }

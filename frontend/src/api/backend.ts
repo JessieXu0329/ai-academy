@@ -112,6 +112,8 @@ export const adminApi = {
     backendApi.post('/api/admin/tags', data),
   updateTag: (id: string, data: { name?: string; type?: string; icon?: string; description?: string; category?: string; parentId?: string; sortOrder?: number; url?: string }) =>
     backendApi.put(`/api/admin/tags/${id}`, data),
+  reorderTags: (ids: string[]) =>
+    backendApi.put('/api/admin/tags/reorder', { ids }),
   deleteTag: (id: string) =>
     backendApi.delete(`/api/admin/tags/${id}`),
 

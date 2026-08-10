@@ -251,8 +251,21 @@ onMounted(() => {
               @click="router.push(`/tutorial/${item.id}`)"
             >
               <div class="case-card-left">
-                <div class="case-icon-bg">
-                  <img :src="getIconUrl(getTutorialIcon(item.title))" class="case-icon-svg" />
+                <div class="tutorial-cover">
+                  <img
+                    v-if="item.imageUrl"
+                    :src="formatImageUrl(item.imageUrl)"
+                    :alt="`${item.title} 教程封面`"
+                    class="tutorial-cover-image"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div v-else class="tutorial-cover-placeholder">
+                    <div class="case-icon-bg">
+                      <img :src="getIconUrl(getTutorialIcon(item.title))" class="case-icon-svg" alt="" />
+                    </div>
+                    <span>教程封面</span>
+                  </div>
                 </div>
               </div>
 
@@ -832,6 +845,35 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
 }
+.tutorial-cover {
+  width: 108px;
+  height: 166px;
+  overflow: hidden;
+  background: #0d1c31;
+  border: 1px solid rgba(126, 174, 219, .2);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(2, 18, 44, .22);
+}
+.tutorial-cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 240ms ease;
+}
+.case-card.tutorial-card:hover .tutorial-cover-image { transform: scale(1.035); }
+.tutorial-cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  color: var(--tech-text-muted);
+  background: linear-gradient(145deg, #152b49, #101f37);
+  font-size: 11px;
+}
 .case-card.tutorial-card .case-icon-svg {
   width: 24px;
   height: 24px;
@@ -877,6 +919,7 @@ onMounted(() => {
     padding: 16px;
     min-height: 200px;
   }
+  .tutorial-cover { width: 92px; height: 142px; }
   .header-bar { padding: 18px; }
   .main-title { font-size: 23px; }
   .category-row { padding: 8px; }
