@@ -87,7 +87,7 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
     // 权益必须读取数据库，不能相信可能过期的 JWT 中的会员标记。
     const user = await prisma.user.findUnique({ where: { id: req.user.userId } })
     if (!user) return res.status(401).json({ error: '登录用户不存在' })
-    const isSubscribed = user.role === 'admin' || user.role === 'vip' || (user.isSubscribed && (!user.subscriptionExpiresAt || user.subscriptionExpiresAt > new Date()))
+    const isSubscribed = user.role === 'admin' || (user.isSubscribed && (!user.subscriptionExpiresAt || user.subscriptionExpiresAt > new Date()))
 
     if (!isSubscribed) {
       const existingAccess = await prisma.freeTutorialAccess.findUnique({

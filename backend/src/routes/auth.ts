@@ -221,12 +221,18 @@ router.get('/me', requireAuth, async (req: AuthenticatedRequest, res: Response) 
   if (user.isSubscribed && user.subscriptionExpiresAt && user.subscriptionExpiresAt <= new Date()) {
     user = await prisma.user.update({
       where: { id: user.id },
-      data: { isSubscribed: false, subscriptionPlan: null, subscriptionExpiresAt: null, subscribedAt: null },
+      data: {
+        role: user.role === 'vip' ? 'free' : user.role,
+        isSubscribed: false,
+        subscriptionPlan: null,
+        subscriptionExpiresAt: null,
+        subscribedAt: null,
+      },
       select: { id: true, email: true, phone: true, nickname: true, avatar: true, role: true, isSubscribed: true, subscriptionPlan: true, subscriptionExpiresAt: true },
     })
   }
 
-  if (user.role === 'admin' || user.role === 'vip') {
+  if (user.role === 'admin' || (user.role === 'vip' && user.isSubscribed)) {
     (user as any).isSubscribed = true
   }
 

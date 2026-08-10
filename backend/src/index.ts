@@ -18,7 +18,7 @@ import uploadRoutes from './routes/upload';
 import knowledgeRoutes from './routes/knowledge';
 import prisma from './services/prisma';
 import { handleTrackEvent } from './middleware/tracking';
-import { closeExpiredOrders, paymentConfigIsReady } from './services/payment';
+import { closeExpiredOrders, paymentConfigIsReady, reconcilePendingOrders, repairActiveVipRoles } from './services/payment';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -159,8 +159,29 @@ app.listen(PORT, () => {
   console.log(`  WeChat Pay: ${paymentConfigIsReady() ? 'configured' : 'not configured'}`);
   console.log(`========================================`);
 
-  const closeExpiredTimer = setInterval(() => {
-    void closeExpiredOrders().catch((error) => console.error('Expired payment order sweep failed:', error))
-  }, 60_000)
-  closeExpiredTimer.unref()
+  let paymentMaintenanceRunning = false
+  const runPaymentMaintenance = async () => {
+    if (paymentMaintenanceRunning) return
+    paymentMaintenanceRunning = true
+    try {
+      await reconcilePendingOrders()
+      await closeExpiredOrders()
+    } catch (error) {
+      console.error('Payment order maintenance failed:', error)
+    } finally {
+      paymentMaintenanceRunning = false
+    }
+  }
+
+  void repairActiveVipRoles()
+    .then((count) => {
+      if (count > 0) console.log(`Repaired ${count} active VIP role(s)`)
+    })
+    .catch((error) => console.error('VIP role repair failed:', error))
+
+  if (paymentConfigIsReady()) {
+    void runPaymentMaintenance()
+    const paymentMaintenanceTimer = setInterval(() => void runPaymentMaintenance(), 15_000)
+    paymentMaintenanceTimer.unref()
+  }
 });

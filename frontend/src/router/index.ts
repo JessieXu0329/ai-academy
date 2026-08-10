@@ -26,4 +26,37 @@ const router = createRouter({
   ],
 })
 
+const CHUNK_RELOAD_KEY = 'ai-academy:chunk-reload'
+const chunkLoadErrorPattern = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk [\d]+ failed|ChunkLoadError/i
+
+function recoverFromStaleChunk(error: unknown, targetPath: string) {
+  const message = error instanceof Error ? error.message : String(error)
+  if (!chunkLoadErrorPattern.test(message)) return false
+
+  // A hard navigation fetches the current index.html and its new asset hashes.
+  // Keep a session marker so a proxy/CDN problem cannot cause an infinite loop.
+  if (sessionStorage.getItem(CHUNK_RELOAD_KEY) !== targetPath) {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, targetPath)
+    window.location.assign(targetPath)
+  } else {
+    console.error('Chunk reload still failed after refreshing the application:', error)
+  }
+  return true
+}
+
+router.onError((error, to) => {
+  recoverFromStaleChunk(error, to.fullPath || window.location.pathname + window.location.search)
+})
+
+router.afterEach((_to, _from, failure) => {
+  if (!failure) sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+})
+
+// Vite emits this event for preload failures that happen outside navigation.
+window.addEventListener('vite:preloadError', (event) => {
+  const preloadEvent = event as Event & { payload?: unknown }
+  const targetPath = window.location.pathname + window.location.search + window.location.hash
+  if (recoverFromStaleChunk(preloadEvent.payload, targetPath)) event.preventDefault()
+})
+
 export default router

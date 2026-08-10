@@ -280,10 +280,11 @@ onMounted(loadPodcasts)
 .episode-row.active { border-color: rgba(89, 178, 255, .42); background: linear-gradient(110deg, rgba(26, 54, 91, .9), rgba(19, 43, 74, .84)); }
 .episode-main { min-width: 0; }
 .episode-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.episode-title-row > div { width: 100%; min-width: 0; }
 .episode-meta-line { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
 .episode-meta-line strong { color: #4fd4c0; font-family: 'Fira Code', monospace; font-size: 17px; }
 .episode-meta-line span { color: var(--tech-text-muted); font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 650; }
-.episode-title-row h3 { margin: 0; overflow: hidden; color: var(--tech-text-primary); font-size: 17px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.episode-title-row h3 { display: -webkit-box; flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--tech-text-primary); font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .episode-description { margin: 6px 0 0; overflow: hidden; color: var(--tech-text-secondary); font-size: 13px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .episode-main audio { display: none; }
 .play-button { display: grid; place-items: center; width: 50px; height: 50px; padding: 0; color: #09273a; background: linear-gradient(145deg, #64f3d7, #45e8d3); border: 0; border-radius: 50%; cursor: pointer; box-shadow: 0 8px 22px rgba(64, 232, 208, .24); transition: transform 180ms ease, box-shadow 180ms ease; }

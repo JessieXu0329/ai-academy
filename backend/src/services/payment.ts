@@ -8,6 +8,7 @@ import prisma from './prisma'
 const API_BASE = 'https://api.mch.weixin.qq.com'
 export const VIP_PRICE_FEN = 4900
 export const ORDER_TTL_MINUTES = 30
+const ORDER_CHECK_INTERVAL_MS = 8_000
 
 type WechatHeaders = Record<string, string | string[] | undefined>
 
@@ -261,6 +262,7 @@ async function activateVip(transaction: WechatTransaction, notificationId?: stri
     await tx.user.update({
       where: { id: order.userId },
       data: {
+        role: user.role === 'admin' ? 'admin' : 'vip',
         isSubscribed: true,
         subscriptionPlan: 'yearly',
         subscribedAt: user.subscribedAt || paidAt,
@@ -285,20 +287,42 @@ export async function handlePaymentSuccess(transaction: WechatTransaction, notif
   await activateVip(transaction, notificationId)
 }
 
+async function claimOrderCheck(orderId: string): Promise<boolean> {
+  const cutoff = new Date(Date.now() - ORDER_CHECK_INTERVAL_MS)
+  const claimed = await prisma.paymentOrder.updateMany({
+    where: {
+      id: orderId,
+      status: 'NOTPAY',
+      OR: [
+        { lastCheckedAt: null },
+        { lastCheckedAt: { lte: cutoff } },
+      ],
+    },
+    data: { lastCheckedAt: new Date() },
+  })
+  return claimed.count === 1
+}
+
+async function queryAndSyncOrder(order: { id: string; outTradeNo: string }): Promise<string> {
+  const requestPath = `/v3/pay/transactions/out-trade-no/${encodeURIComponent(order.outTradeNo)}?mchid=${getConfig().mchId}`
+  const result = await requestWechat<WechatTransaction>('GET', requestPath)
+  if (result.trade_state === 'SUCCESS') {
+    await activateVip(result)
+  } else if (result.trade_state === 'CLOSED') {
+    await prisma.paymentOrder.updateMany({
+      where: { id: order.id, status: 'NOTPAY' },
+      data: { status: 'CLOSED' },
+    })
+  }
+  return result.trade_state
+}
+
 export async function getOrderStatus(userId: string, outTradeNo: string) {
   let order = await prisma.paymentOrder.findFirst({ where: { userId, outTradeNo } })
   if (!order) return null
 
-  const shouldCheck = order.status === 'NOTPAY' && (!order.lastCheckedAt || Date.now() - order.lastCheckedAt.getTime() >= 8_000)
-  if (shouldCheck) {
-    const requestPath = `/v3/pay/transactions/out-trade-no/${encodeURIComponent(outTradeNo)}?mchid=${getConfig().mchId}`
-    const result = await requestWechat<WechatTransaction>('GET', requestPath)
-    await prisma.paymentOrder.update({ where: { id: order.id }, data: { lastCheckedAt: new Date() } })
-    if (result.trade_state === 'SUCCESS') {
-      await activateVip(result)
-    } else if (result.trade_state === 'CLOSED') {
-      await prisma.paymentOrder.update({ where: { id: order.id }, data: { status: 'CLOSED' } })
-    }
+  if (order.status === 'NOTPAY' && await claimOrderCheck(order.id)) {
+    await queryAndSyncOrder(order)
   }
 
   order = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } })
@@ -340,6 +364,51 @@ export async function closeNativeOrder(outTradeNo: string) {
   await requestWechat('POST', closePath, { mchid: getConfig().mchId })
   await prisma.paymentOrder.update({ where: { id: order.id }, data: { status: 'CLOSED' } })
   return 'CLOSED'
+}
+
+// 回调缺失或用户关闭支付弹窗时，持续主动查单并执行同一套 VIP 入账逻辑。
+export async function reconcilePendingOrders() {
+  const cutoff = new Date(Date.now() - ORDER_CHECK_INTERVAL_MS)
+  const pending = await prisma.paymentOrder.findMany({
+    where: {
+      status: 'NOTPAY',
+      expiresAt: { gt: new Date() },
+      OR: [
+        { lastCheckedAt: null },
+        { lastCheckedAt: { lte: cutoff } },
+      ],
+    },
+    orderBy: { createdAt: 'asc' },
+    take: 20,
+    select: { id: true, outTradeNo: true },
+  })
+
+  for (const order of pending) {
+    if (!await claimOrderCheck(order.id)) continue
+    try {
+      await queryAndSyncOrder(order)
+    } catch (error) {
+      console.error(`Reconcile WeChat order failed: ${order.outTradeNo}`, error)
+    }
+  }
+  return pending.length
+}
+
+// 兼容旧版本：历史支付可能已写入会员权益，但 role 仍停留在 free。
+export async function repairActiveVipRoles() {
+  const now = new Date()
+  const repaired = await prisma.user.updateMany({
+    where: {
+      role: 'free',
+      isSubscribed: true,
+      OR: [
+        { subscriptionExpiresAt: null },
+        { subscriptionExpiresAt: { gt: now } },
+      ],
+    },
+    data: { role: 'vip' },
+  })
+  return repaired.count
 }
 
 export async function closeExpiredOrders() {
@@ -402,6 +471,7 @@ export async function applyRefundSuccess(outTradeNo: string, refundNo?: string, 
     await tx.user.update({
       where: { id: order.userId },
       data: {
+        role: user.role === 'admin' ? 'admin' : (active ? 'vip' : 'free'),
         isSubscribed: active,
         subscriptionPlan: active ? 'yearly' : null,
         subscriptionExpiresAt: active ? reducedExpiry : null,
