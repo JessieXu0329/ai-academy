@@ -50,6 +50,8 @@ services:
 
 volumes:
   uploads_data:
+    external: true
+    name: docker_uploads_data
   db_data:
     external: true
     name: a9dbeffa902f9e33aded9b50f2d6edc9e019f582e7a78de7beb9136bfbe65ccf
