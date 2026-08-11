@@ -1,3 +1,5 @@
+name: ai-academy
+
 services:
   db:
     image: postgres:14-alpine
