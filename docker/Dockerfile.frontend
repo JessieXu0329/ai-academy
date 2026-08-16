@@ -7,7 +7,7 @@ RUN npm config set registry https://mirrors.cloud.tencent.com/npm/ && \
     npm config set fetch-retry-maxtimeout 600000 && \
     npm config set fetch-retry-mintimeout 100000 && \
     npm config set fetch-retries 10 && \
-    npm ci
+    npm install --no-audit --no-fund
 ARG VITE_BACKEND_URL=""
 ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
 RUN ./node_modules/.bin/vite build
