@@ -71,6 +71,15 @@ backendApi.interceptors.response.use(
 // ─── Auth API ──────────────────────────────────────────────────
 
 export const authApi = {
+  wechatQrConfig: () =>
+    backendApi.get('/api/auth/wechat/qr-config'),
+
+  wechatExchange: (code: string) =>
+    backendApi.post('/api/auth/wechat/exchange', { code }),
+
+  wechatBindPhone: (bindingToken: string, phone: string, code: string) =>
+    backendApi.post('/api/auth/wechat/bind-phone', { bindingToken, phone, code }),
+
   register: (email: string, password: string, nickname?: string) =>
     backendApi.post('/api/auth/register', { email, password, nickname }),
 

@@ -12,6 +12,8 @@ model User {
   username              String?   @unique
   phone                 String?   @unique
   email                 String?   @unique
+  wechatOpenId          String?   @unique @map("wechat_open_id")
+  wechatUnionId         String?   @unique @map("wechat_union_id")
   passwordHash          String?   @map("password_hash")
   nickname              String?
   avatar                String?

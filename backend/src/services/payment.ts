@@ -65,7 +65,7 @@ function getConfig(): PaymentConfig {
     merchantSerial: merchantCertificate.serialNumber,
     notifyUrl: requiredEnv('WECHAT_PAY_NOTIFY_URL'),
     refundNotifyUrl: requiredEnv('WECHAT_PAY_REFUND_NOTIFY_URL'),
-    miniAppSecret: requiredEnv('WECHAT_MINI_APP_SECRET'),
+    miniAppSecret: process.env.WECHAT_MINI_APP_SECRET?.trim() || '',
   }
 
   if (Buffer.byteLength(cachedConfig.apiV3Key) !== 32) {
@@ -228,8 +228,10 @@ export async function createNativeOrder(userId: string, clientIp?: string) {
 type MiniSessionResponse = { openid?: string; session_key?: string; errcode?: number; errmsg?: string }
 
 async function resolveMiniProgramOpenId(code: string): Promise<string> {
+  const miniAppSecret = getConfig().miniAppSecret
+  if (!miniAppSecret) throw new Error('小程序支付未配置（缺少 WECHAT_MINI_APP_SECRET）')
   const result = await axios.get<MiniSessionResponse>('https://api.weixin.qq.com/sns/jscode2session', {
-    params: { appid: getConfig().appId, secret: getConfig().miniAppSecret, js_code: code, grant_type: 'authorization_code' },
+    params: { appid: getConfig().appId, secret: miniAppSecret, js_code: code, grant_type: 'authorization_code' },
     timeout: 10_000,
   })
   if (result.data?.openid) return result.data.openid

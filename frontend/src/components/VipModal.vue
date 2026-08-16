@@ -37,6 +37,20 @@ const formattedCountdown = computed(() => {
   return `${minutes}:${seconds}`
 })
 
+// 在微信内置浏览器打开时，用户可以用「长按 → 识别图中二维码」直接拉起支付，
+// 无需另一台手机扫码；非微信的手机浏览器则提示截图后用微信扫一扫。
+const isWechat = typeof navigator !== 'undefined' && /MicroMessenger/i.test(navigator.userAgent)
+const isMobile = typeof navigator !== 'undefined'
+  && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    || (typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)')?.matches))
+
+const paymentTitle = computed(() => (isWechat ? '长按识别二维码支付' : '请使用微信扫码支付'))
+const paymentHint = computed(() => {
+  if (isWechat) return '长按下方二维码，选择「识别图中二维码」即可支付'
+  if (isMobile) return '请截图后用微信「扫一扫」完成支付'
+  return ''
+})
+
 function clearTimers() {
   if (pollTimer) window.clearInterval(pollTimer)
   if (countdownTimer) window.clearInterval(countdownTimer)
@@ -152,11 +166,11 @@ onBeforeUnmount(clearTimers)
 
       <div v-else-if="orderData" class="qr-payment-screen">
         <div class="wechat-mark">微信支付</div>
-        <h2>请使用微信扫码支付</h2>
+        <h2>{{ paymentTitle }}</h2>
         <p class="qr-amount">年度 VIP <strong>¥{{ orderData.amount.toFixed(2) }}</strong></p>
 
         <div class="qr-shell" :class="{ expired: paymentError }">
-          <img v-if="qrDataUrl" :src="qrDataUrl" alt="微信支付二维码" />
+          <img v-if="qrDataUrl" :src="qrDataUrl" alt="微信支付二维码" draggable="false" />
           <div v-if="paymentError" class="expired-cover">
             <span>{{ paymentError }}</span>
           </div>
@@ -164,6 +178,7 @@ onBeforeUnmount(clearTimers)
 
         <p v-if="!paymentError" class="qr-hint">
           二维码剩余有效时间 <strong>{{ formattedCountdown }}</strong><br />
+          <span v-if="paymentHint">{{ paymentHint }}<br /></span>
           支付完成后页面将自动跳转，无需点击按钮
         </p>
         <button v-else class="vip-submit-btn" type="button" @click="handleCheckout">重新获取二维码</button>
@@ -274,7 +289,7 @@ h2 { font-size: 23px; }
 .qr-amount { margin: 8px 0 16px; color: var(--tech-text-muted); font-size: 13px; }
 .qr-amount strong { margin-left: 5px; color: #ffcf70; font-size: 20px; }
 .qr-shell { position: relative; width: 246px; height: 246px; padding: 11px; margin: 0 auto 14px; background: #fff; border: 6px solid rgba(255,255,255,.12); border-radius: 18px; box-shadow: 0 16px 38px rgba(0,0,0,.2); }
-.qr-shell img { display: block; width: 100%; height: 100%; }
+.qr-shell img { display: block; width: 100%; height: 100%; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
 .expired-cover { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: #fff; background: rgba(7,24,46,.9); border-radius: 12px; font-size: 13px; line-height: 1.6; }
 .qr-hint { margin: 0 0 14px; color: var(--tech-text-muted); font-size: 12px; line-height: 1.8; }
 .qr-hint strong { color: #71c8ff; font-variant-numeric: tabular-nums; }
