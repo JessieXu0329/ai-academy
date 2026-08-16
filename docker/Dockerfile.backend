@@ -5,6 +5,8 @@ WORKDIR /app
 RUN mkdir -p /run/secrets/wechatpay && chmod 700 /run/secrets/wechatpay
 COPY backend/package*.json ./
 COPY backend/prisma ./prisma
+ENV PRISMA_ENGINES_MIRROR=https://registry.npmmirror.com/-/binary/prisma
+
 RUN npm config set registry https://mirrors.cloud.tencent.com/npm/ && \
     npm config set fetch-retry-maxtimeout 600000 && \
     npm config set fetch-retry-mintimeout 100000 && \
