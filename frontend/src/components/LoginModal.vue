@@ -71,7 +71,7 @@ async function renderWechatQr() {
     if (!container || !window.WxLogin) throw new Error('微信登录组件初始化失败')
     container.replaceChildren()
     new window.WxLogin({
-      self_redirect: true,
+      self_redirect: false,
       id: 'wechat-login-container',
       appid: data.appId,
       scope: data.scope,
